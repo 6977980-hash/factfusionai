@@ -15,22 +15,24 @@ defined( 'ABSPATH' ) || exit;
 const FFC_NASA_FACTSHEET = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
 
 /**
- * NASA Planetary Fact Sheet values: orbital period in Earth days and surface gravity in m/s².
+ * NASA Planetary Fact Sheet values: orbital period in Earth days, surface gravity in m/s², mass in
+ * 10^24 kg, diameter in km, escape velocity in km/s, length of day (sunrise to sunrise) in hours,
+ * distance from the Sun in millions of km and orbital speed in km/s. The Moon's distance and speed are left at 0.
  * For Jupiter, Saturn, Uranus and Neptune, which have no solid surface, NASA gives gravity at the
  * level where the pressure is 1 bar. The Moon orbits Earth, so it has no "year" here.
  */
 function ffc_planets() {
 	return array(
-		array( 'n' => 'Mercury', 'orbit' => 88.0, 'g' => 3.7, 'fact' => 'one-day-on-mercury-lasts-two-mercury-years' ),
-		array( 'n' => 'Venus', 'orbit' => 224.7, 'g' => 8.9, 'fact' => 'a-day-on-venus-is-longer-than-its-year' ),
-		array( 'n' => 'Earth', 'orbit' => 365.25, 'g' => 9.8, 'fact' => '' ),
-		array( 'n' => 'Moon', 'orbit' => 0, 'g' => 1.6, 'fact' => 'the-moon-always-shows-earth-the-same-face' ),
-		array( 'n' => 'Mars', 'orbit' => 687.0, 'g' => 3.7, 'fact' => 'olympus-mons-on-mars-is-the-largest-volcano-in-the-solar-system' ),
-		array( 'n' => 'Jupiter', 'orbit' => 4331, 'g' => 23.1, 'fact' => 'jupiter-has-the-shortest-day-of-any-planet' ),
-		array( 'n' => 'Saturn', 'orbit' => 10747, 'g' => 9.0, 'fact' => 'saturn-is-less-dense-than-water' ),
-		array( 'n' => 'Uranus', 'orbit' => 30589, 'g' => 8.7, 'fact' => 'uranus-is-tilted-almost-completely-on-its-side' ),
-		array( 'n' => 'Neptune', 'orbit' => 59800, 'g' => 11.0, 'fact' => 'neptune-is-the-only-planet-you-cannot-see-with-the-naked-eye' ),
-		array( 'n' => 'Pluto (dwarf planet)', 'orbit' => 90560, 'g' => 0.6, 'fact' => 'pluto-is-only-about-half-as-wide-as-the-united-states' ),
+		array( 'n' => 'Mercury', 'orbit' => 88.0, 'g' => 3.7, 'fact' => 'one-day-on-mercury-lasts-two-mercury-years' , 'mass' => 0.33, 'diam' => 4879, 'esc' => 4.3, 'day' => 4222.6, 'dist' => 57.9, 'vel' => 47.4 ),
+		array( 'n' => 'Venus', 'orbit' => 224.7, 'g' => 8.9, 'fact' => 'a-day-on-venus-is-longer-than-its-year' , 'mass' => 4.87, 'diam' => 12104, 'esc' => 10.4, 'day' => 2802.0, 'dist' => 108.2, 'vel' => 35.0 ),
+		array( 'n' => 'Earth', 'orbit' => 365.25, 'g' => 9.8, 'fact' => '' , 'mass' => 5.97, 'diam' => 12756, 'esc' => 11.2, 'day' => 24.0, 'dist' => 149.6, 'vel' => 29.8 ),
+		array( 'n' => 'Moon', 'orbit' => 0, 'g' => 1.6, 'fact' => 'the-moon-always-shows-earth-the-same-face' , 'mass' => 0.073, 'diam' => 3475, 'esc' => 2.4, 'day' => 708.7, 'dist' => 0, 'vel' => 0 ),
+		array( 'n' => 'Mars', 'orbit' => 687.0, 'g' => 3.7, 'fact' => 'olympus-mons-on-mars-is-the-largest-volcano-in-the-solar-system' , 'mass' => 0.642, 'diam' => 6792, 'esc' => 5.0, 'day' => 24.7, 'dist' => 228.0, 'vel' => 24.1 ),
+		array( 'n' => 'Jupiter', 'orbit' => 4331, 'g' => 23.1, 'fact' => 'jupiter-has-the-shortest-day-of-any-planet' , 'mass' => 1898, 'diam' => 142984, 'esc' => 59.5, 'day' => 9.9, 'dist' => 778.5, 'vel' => 13.1 ),
+		array( 'n' => 'Saturn', 'orbit' => 10747, 'g' => 9.0, 'fact' => 'saturn-is-less-dense-than-water' , 'mass' => 568, 'diam' => 120536, 'esc' => 35.5, 'day' => 10.7, 'dist' => 1432.0, 'vel' => 9.7 ),
+		array( 'n' => 'Uranus', 'orbit' => 30589, 'g' => 8.7, 'fact' => 'uranus-is-tilted-almost-completely-on-its-side' , 'mass' => 86.8, 'diam' => 51118, 'esc' => 21.3, 'day' => 17.2, 'dist' => 2867.0, 'vel' => 6.8 ),
+		array( 'n' => 'Neptune', 'orbit' => 59800, 'g' => 11.0, 'fact' => 'neptune-is-the-only-planet-you-cannot-see-with-the-naked-eye' , 'mass' => 102, 'diam' => 49528, 'esc' => 23.5, 'day' => 16.1, 'dist' => 4515.0, 'vel' => 5.4 ),
+		array( 'n' => 'Pluto (dwarf planet)', 'orbit' => 90560, 'g' => 0.6, 'fact' => 'pluto-is-only-about-half-as-wide-as-the-united-states' , 'mass' => 0.013, 'diam' => 2376, 'esc' => 1.2, 'day' => 153.3, 'dist' => 5906.4, 'vel' => 4.7 ),
 	);
 }
 
@@ -117,6 +119,77 @@ function ffc_planet_footer( $other_slug, $other_label ) {
 	return '<p class="ff-meta">Source: <a href="' . esc_url( FFC_NASA_FACTSHEET ) . '">NASA Planetary Fact Sheet</a> (NASA Goddard Space Flight Center). More: ' . implode( ' · ', $links ) . '.</p>';
 }
 
+/** Format a number with a fixed count of decimals. */
+function ffc_pn( $n, $d = 1 ) {
+	return esc_html( number_format( (float) $n, $d ) );
+}
+
+/** Extra sections for the age page. */
+function ffc_planet_age_more() {
+	$rows = '';
+	foreach ( ffc_planets() as $p ) {
+		if ( ! $p['orbit'] ) {
+			continue;
+		}
+		$yrs   = $p['orbit'] / 365.25;
+		$rows .= '<tr><td>' . esc_html( $p['n'] ) . '</td><td>' . ffc_pn( $p['dist'], 1 ) . '</td><td>' . ffc_pn( $p['orbit'], $p['orbit'] >= 1000 ? 0 : ( 365.25 === $p['orbit'] ? 2 : 1 ) ) . '</td><td>' . ffc_pn( $yrs, $yrs < 10 ? 2 : 1 ) . '</td><td>' . ffc_pn( $p['vel'], 1 ) . '</td></tr>';
+	}
+	$ages  = array( 10, 18, 25, 40, 60 );
+	$show  = array( 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn' );
+	$heads = '';
+	$cols  = array();
+	foreach ( ffc_planets() as $p ) {
+		if ( in_array( $p['n'], $show, true ) ) {
+			$heads .= '<th>' . esc_html( $p['n'] ) . '</th>';
+			$cols[] = $p['orbit'];
+		}
+	}
+	$arows = '';
+	foreach ( $ages as $a ) {
+		$arows .= '<tr><td>' . (int) $a . '</td>';
+		foreach ( $cols as $o ) {
+			$v      = $a * 365.25 / $o;
+			$arows .= '<td>' . ffc_pn( $v, $v < 10 ? 2 : 1 ) . '</td>';
+		}
+		$arows .= '</tr>';
+	}
+	return '<h2>How long is a year on each planet?</h2>'
+		. '<p>A planet\'s year is the time it takes to go once around the Sun. The table lists each year in Earth days and in Earth years, with the planet\'s average distance from the Sun and its average speed along its orbit.</p>'
+		. '<table class="ffc-calc__table"><thead><tr><th>Planet</th><th>Distance from Sun (million km)</th><th>Year (Earth days)</th><th>Year (Earth years)</th><th>Orbital speed (km/s)</th></tr></thead><tbody>' . $rows . '</tbody></table>'
+		. '<p class="ff-meta">Source: NASA Planetary Fact Sheet. NASA lists Earth\'s orbit as 365.2 days; the calculator uses 365.25 so that leap years are counted.</p>'
+		. '<h2>Why do faraway planets have such long years?</h2>'
+		. '<p>Two reasons work together. A planet farther from the Sun has a much longer path to travel, and it also moves more slowly, because the Sun\'s pull is weaker out there. Mercury, 57.9 million km from the Sun, races along at 47.4 km per second and finishes a lap in 88 days. Neptune, 4,515 million km out, moves at only 5.4 km per second and needs 59,800 days, almost 164 Earth years. Johannes Kepler described this pattern in his third law of planetary motion, published in 1619.</p>'
+		. '<p>Neptune\'s year is so long that it has gone around the Sun only once since it was discovered in 1846. NASA marked that first full orbit in 2011 (<a href="' . esc_url( 'https://science.nasa.gov/missions/hubble/neptune-completes-its-first-circuit-around-the-sun-since-its-discovery/' ) . '">NASA: Neptune completes its first circuit</a>). Pluto takes 90,560 days, about 248 Earth years, so no one alive today has reached a first birthday in Pluto years.</p>'
+		. '<h2>Your age on other planets at common ages</h2>'
+		. '<p>No birthday handy? Here are ready-made answers for some common Earth ages, in planet years.</p>'
+		. '<table class="ffc-calc__table"><thead><tr><th>Earth age</th>' . $heads . '</tr></thead><tbody>' . $arows . '</tbody></table>'
+		. '<h2>A day is not a year</h2>'
+		. '<p>A year is one trip around the Sun. A day is one turn from sunrise to sunrise, and the two do not have to match the way they do on Earth. NASA gives Jupiter the shortest day, 9.9 hours, and Mars a day of 24.7 hours, very close to ours. On Mercury one sunrise-to-sunrise day lasts about 4,223 hours, or 176 Earth days, which is two Mercury years. Venus spins once every 243 Earth days, longer than its 224.7-day year, but because it also moves along its orbit, its sunrise-to-sunrise day lasts about 117 Earth days.</p>';
+}
+
+/** Extra sections for the weight page. */
+function ffc_planet_weight_more() {
+	$rows  = '';
+	$jumps = '';
+	foreach ( ffc_planets() as $p ) {
+		$rows  .= '<tr><td>' . esc_html( $p['n'] ) . '</td><td>' . ffc_pn( $p['g'], 1 ) . '</td><td>' . ffc_pn( $p['g'] / 9.8, 2 ) . '×</td><td>' . ffc_pn( $p['mass'], $p['mass'] < 1 ? 3 : ( $p['mass'] < 10 ? 2 : ( $p['mass'] < 100 ? 1 : 0 ) ) ) . '</td><td>' . esc_html( number_format( $p['diam'] ) ) . '</td><td>' . ffc_pn( $p['esc'], 1 ) . '</td></tr>';
+		$h      = 50 * 9.8 / $p['g'];
+		$jumps .= '<tr><td>' . esc_html( $p['n'] ) . '</td><td>' . ( $h >= 100 ? ffc_pn( $h / 100, 1 ) . ' m' : ffc_pn( $h, 0 ) . ' cm' ) . '</td></tr>';
+	}
+	return '<h2>Gravity on every planet, compared</h2>'
+		. '<p>Surface gravity, mass, size and escape velocity for each world, all from NASA\'s Planetary Fact Sheet. Escape velocity is the speed something would need, with no further push, to leave that world for good.</p>'
+		. '<table class="ffc-calc__table"><thead><tr><th>Where</th><th>Gravity (m/s²)</th><th>Compared with Earth</th><th>Mass (10²⁴ kg)</th><th>Diameter (km)</th><th>Escape velocity (km/s)</th></tr></thead><tbody>' . $rows . '</tbody></table>'
+		. '<p class="ff-meta">For Jupiter, Saturn, Uranus and Neptune, NASA gives gravity and escape velocity at the level where the air pressure is 1 bar.</p>'
+		. '<h2>Why is gravity different on each planet?</h2>'
+		. '<p>Surface gravity depends on two things: how much mass a world has and how far its surface is from its center. More mass pulls harder, but a bigger radius puts you farther away, which weakens the pull. Saturn has about 95 times Earth\'s mass, yet it is about 9.4 times as wide, so its gravity at the 1 bar level, 9.0 m/s², is a little less than Earth\'s. Mars has about twice Mercury\'s mass but is also wider, and the two effects cancel out: both pull at 3.7 m/s².</p>'
+		. '<h2>Mass and weight are not the same</h2>'
+		. '<p>Your mass is how much matter you are made of, and it does not change when you travel. Your weight is the force gravity puts on that mass. Bathroom scales show kilograms or pounds, but they really measure that force and convert it using Earth\'s gravity. So a person with a mass of 70 kg is pushed down with about 686 newtons on Earth (70 × 9.8) and about 112 newtons on the Moon (70 × 1.6). An Earth scale on the Moon would read about 11.4 kg.</p>'
+		. '<h2>How high could you jump?</h2>'
+		. '<p>If you leave the ground at the same speed, the height you reach goes up as gravity goes down. Say you can jump 50 cm on Earth. Ignoring air and spacesuits, the same jump would take you about this high:</p>'
+		. '<table class="ffc-calc__table"><thead><tr><th>Where</th><th>Height of a 50 cm Earth jump</th></tr></thead><tbody>' . $jumps . '</tbody></table>'
+		. '<p class="ff-meta">Worked out as 50 cm × 9.8 ÷ the world\'s gravity. On the gas giants there is no ground to jump from.</p>';
+}
+
 /* -------------------------------------------------------------------------
  * Age on other planets
  * ---------------------------------------------------------------------- */
@@ -146,10 +219,14 @@ add_shortcode(
 			. '</div>'
 			. '<h2>How the calculator works</h2>'
 			. '<p>It counts the days you have lived and divides them by the length of each planet\'s year, its orbital period, in Earth days. Mercury goes around the Sun in 88 days, so a 30-year-old has lived through about 124 Mercury years. Neptune takes 59,800 days, so the same person is not yet one fifth of a Neptune year old. All orbital periods come from NASA\'s Planetary Fact Sheet. An Earth year is counted as 365.25 days.</p>'
+			. ffc_planet_age_more()
 			. '<h2>Questions and answers</h2>'
 			. '<details><summary>How old would I be on Mars?</summary><p>About half your Earth age, a little more. A Mars year lasts 687 Earth days, so divide your age in days by 687. A 30-year-old is about 15.9 in Mars years.</p></details>'
 			. '<details><summary>On which planet would I be oldest?</summary><p>Mercury. Its year is only 88 Earth days, the shortest of any planet, so you would have about four Mercury birthdays for every Earth birthday.</p></details>'
 			. '<details><summary>Why is a day on Venus longer than its year?</summary><p>Venus spins very slowly. NASA lists its year as 224.7 Earth days but one rotation as about 243 Earth days. This calculator uses years, not days. <a href="' . esc_url( home_url( '/fact/a-day-on-venus-is-longer-than-its-year/' ) ) . '">Read the fact</a>.</p></details>'
+			. '<details><summary>Does the Moon have its own year?</summary><p>Not in the same sense. The Moon goes around Earth every 27.3 days and travels around the Sun together with Earth, so on the Moon a year around the Sun is the same as Earth\'s.</p></details>'
+			. '<details><summary>How old would a 10-year-old be on Jupiter?</summary><p>Not yet one. A Jupiter year lasts 4,331 Earth days, so a 10-year-old has lived about 0.84 Jupiter years. The first Jupiter birthday comes at about 11.9 Earth years.</p></details>'
+			. '<details><summary>When is a baby\'s first Mars birthday?</summary><p>At 687 days old, about one year and ten months in Earth time.</p></details>'
 			. ffc_planet_footer( 'weight-on-other-planets', 'Weight on other planets' );
 	}
 );
@@ -233,10 +310,14 @@ add_shortcode(
 			. '</div>'
 			. '<h2>How the calculator works</h2>'
 			. '<p>Weight is mass times the pull of gravity. The calculator multiplies your Earth weight by each world\'s surface gravity divided by Earth\'s (9.8 m/s²). Mars and Mercury both pull at 3.7 m/s², so you would weigh a bit more than a third of your Earth weight on either one. Jupiter pulls at 23.1 m/s², more than twice as hard as Earth. Jupiter, Saturn, Uranus and Neptune have no solid surface, so NASA gives their gravity at the height where the air pressure is 1 bar, the same as at sea level on Earth. All values are from NASA\'s Planetary Fact Sheet.</p>'
+			. ffc_planet_weight_more()
 			. '<h2>Questions and answers</h2>'
 			. '<details><summary>How much would I weigh on the Moon?</summary><p>About one sixth of your Earth weight. The Moon\'s surface gravity is 1.6 m/s² against Earth\'s 9.8, so a 70 kg person would read about 11.4 kg on a scale.</p></details>'
 			. '<details><summary>On which planet would I weigh the most?</summary><p>Jupiter, at about 2.4 times your Earth weight. A 70 kg person would read about 165 kg.</p></details>'
 			. '<details><summary>Would I weigh less on Saturn even though it is huge?</summary><p>Only slightly. Saturn\'s gravity at the 1 bar level is 9.0 m/s², a little less than Earth\'s 9.8. Saturn is huge but has a low density: it is <a href="' . esc_url( home_url( '/fact/saturn-is-less-dense-than-water/' ) ) . '">less dense than water</a>.</p></details>'
+			. '<details><summary>Does my mass change on Mars?</summary><p>No. Your mass stays the same anywhere in the universe. Only your weight, the pull of gravity on that mass, changes. On Mars it would be about 38 percent of your Earth weight.</p></details>'
+			. '<details><summary>Could I stand on Jupiter?</summary><p>No. Jupiter, Saturn, Uranus and Neptune are giant balls of gas and liquid with no solid ground to stand on. NASA notes that their surfaces lie deep in the atmosphere and that their location and pressure are not known, which is why their gravity is given at the 1 bar level instead.</p></details>'
+			. '<details><summary>Why do I weigh the same on Mercury and Mars?</summary><p>Both pull at 3.7 m/s². Mars has about twice the mass of Mercury, but it is also wider, so its surface is farther from its center. The two effects balance out.</p></details>'
 			. ffc_planet_footer( 'age-on-other-planets', 'Age on other planets' );
 	}
 );
