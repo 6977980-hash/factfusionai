@@ -30,7 +30,7 @@ function ffc_travel_modes() {
 		array( 'n' => 'Car on a highway', 'kmh' => 100, 'note' => 'everyday speed' ),
 		array( 'n' => 'Passenger jet', 'kmh' => 900, 'note' => 'typical cruising speed' ),
 		array( 'n' => 'Voyager 1', 'kmh' => 61000, 'note' => 'NASA' ),
-		array( 'n' => 'Parker Solar Probe at top speed', 'kmh' => 692000, 'note' => 'NASA: 430,000 mph' ),
+		array( 'n' => 'Parker Solar Probe at top speed', 'kmh' => 700000, 'note' => 'NASA: 430,000 mph' ),
 		array( 'n' => 'Light', 'kmh' => 1079252849, 'note' => '299,792 km per second' ),
 	);
 }
@@ -139,14 +139,14 @@ add_shortcode(
 			. '<li><strong>Mars:</strong> about 12.5 minutes at its average distance. That is why rovers on Mars cannot be steered live with a joystick.</li>'
 			. '<li><strong>Voyager 1:</strong> a full day. In November 2026 Voyager 1 became the first spacecraft to reach one light-day from Earth, about 25.9 billion km away, so a command sent from Earth takes 24 hours to reach it.</li></ul>'
 			. '<h2>The fastest things people have built</h2>'
-			. '<p>NASA\'s Parker Solar Probe set the speed record on December 24, 2024, when it flew closer to the Sun than any spacecraft before and reached about 430,000 miles per hour, roughly 692,000 km/h. At that speed you could cross the distance to the Moon in about 33 minutes. Voyager 1, launched in 1977, cruises at nearly 61,000 km/h (38,000 mph) and is still moving away from us.</p>'
+			. '<p>NASA\'s Parker Solar Probe set the speed record on December 24, 2024, when it flew closer to the Sun than any spacecraft before and reached about 430,000 miles per hour, which NASA gives as about 700,000 km/h. At that speed you could cross the distance to the Moon in about 33 minutes. Voyager 1, launched in 1977, cruises at nearly 61,000 km/h (38,000 mph) and is still moving away from us.</p>'
 			. '<p>Real trips take longer than the straight-line numbers. Apollo 11 launched on July 16, 1969 and landed on the Moon four days later, on July 20. NASA\'s Perseverance rover launched on July 30, 2020 and landed on Mars on February 18, 2021, a trip of almost seven months, because it had to travel on a long curved path around the Sun to meet Mars.</p>'
 			. '<h2>Questions and answers</h2>'
 			. '<details><summary>How long would it take to drive to the Moon?</summary><p>About 160 days, driving nonstop at 100 km/h. The Moon is 384,400 km away on average, which is about 3,844 hours of driving.</p></details>'
 			. '<details><summary>How long would it take to fly to Mars in a plane?</summary><p>About 28.5 years at 900 km/h, if a plane could fly in space, using NASA\'s average distance of 225 million km.</p></details>'
 			. '<details><summary>How long does it take to get to Mars by spacecraft?</summary><p>About seven months. Perseverance took from July 30, 2020 to February 18, 2021. Launches line up with times when Earth and Mars are well placed, about every 26 months.</p></details>'
 			. '<details><summary>How long does sunlight take to reach Earth?</summary><p>About 8 minutes and 20 seconds. NASA lists the one-way light time from the Sun as 8.35 minutes.</p></details>'
-			. '<details><summary>What is the fastest spacecraft ever?</summary><p>NASA\'s Parker Solar Probe, which reached about 430,000 miles per hour (about 692,000 km/h) on its closest pass to the Sun on December 24, 2024.</p></details>'
+			. '<details><summary>What is the fastest spacecraft ever?</summary><p>NASA\'s Parker Solar Probe, which reached about 430,000 miles per hour (about 700,000 km/h) on its closest pass to the Sun on December 24, 2024.</p></details>'
 			. '<p class="ff-meta">Sources: <a href="' . esc_url( $moon_url ) . '">NASA: Moon facts</a> · <a href="' . esc_url( $mars_url ) . '">NASA: How far is it to Mars?</a> · <a href="' . esc_url( $earth_url ) . '">NASA: Earth facts</a> · <a href="' . esc_url( $psp_url ) . '">NASA: Parker Solar Probe closest pass</a> · <a href="' . esc_url( $voy_url ) . '">NASA: Voyager 1 and the light-day</a>. More: ' . implode( ' · ', $related ) . '.</p>';
 	}
 );

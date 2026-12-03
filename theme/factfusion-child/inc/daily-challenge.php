@@ -154,8 +154,9 @@ add_action(
 				'callback'            => static function ( $request ) {
 					$d     = (string) $request['d'];
 					$today = gmdate( 'Y-m-d' );
-					// Visitors send their own local date; allow one day either side of UTC, never before Day 1.
-					if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) || abs( strtotime( $d . ' UTC' ) - strtotime( $today . ' UTC' ) ) > DAY_IN_SECONDS ) {
+					// Visitors send their own local date, or a past challenge's date from a friend's link.
+					// Allowed: Day 1 up to one day ahead of UTC (time zones). Never a future challenge.
+					if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) || strtotime( $d . ' UTC' ) - strtotime( $today . ' UTC' ) > DAY_IN_SECONDS ) {
 						$d = $today;
 					}
 					if ( $d < FFC_DAILY_START ) {
@@ -197,7 +198,7 @@ add_shortcode(
 		$quiz = function_exists( 'ffc_auth_url' ) ? ffc_auth_url( 'quiz' ) : '';
 
 		return $css
-			. '<style>.ffc-daily__q{font-size:1.2em;font-weight:600;margin:.5rem 0 1rem}.ffc-daily__btns{display:flex;gap:.75rem;flex-wrap:wrap}.ffc-daily__btns button,.ffc-daily__next{font:inherit;font-weight:600;padding:.6rem 1.4rem;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}.ffc-daily__btns button:disabled{opacity:.5;cursor:default}.ffc-daily__ans{margin:1rem 0;padding:.9rem 1rem;border-radius:10px;background:rgba(127,127,127,.1)}.ffc-daily__grid{font-size:1.6em;letter-spacing:.15em;margin:.5rem 0}.ffc-daily__meta{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.95em;opacity:.85}</style>'
+			. '<style>.ffc-daily__q{font-size:1.2em;font-weight:600;margin:.5rem 0 1rem}.ffc-daily__btns{display:flex;gap:.75rem;flex-wrap:wrap}.ffc-daily__btns button,.ffc-daily__next{font:inherit;font-weight:600;padding:.6rem 1.4rem;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}.ffc-daily__btns button:disabled{opacity:.5;cursor:default}.ffc-daily__ans{margin:1rem 0;padding:.9rem 1rem;border-radius:10px;background:rgba(127,127,127,.1)}.ffc-daily__grid{font-size:1.6em;letter-spacing:.15em;margin:.5rem 0}.ffc-daily__meta{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.95em;opacity:.85}.ffc-daily__vs{margin:.75rem 0 1rem;padding:.9rem 1rem;border-radius:10px;border:2px dashed rgba(127,127,127,.5)}.ffc-daily__vs strong{font-size:1.1em}.ffc-daily__cmp td:nth-child(n+2),.ffc-daily__cmp th:nth-child(n+2){text-align:center!important}.ffc-daily__score{font-size:1.4em;font-weight:700;margin:.25rem 0}</style>'
 			. '<div class="ffc-calc" data-ffc-daily>'
 			. '<div class="ffc-daily__meta"><span data-day>Today\'s challenge</span><span data-progress></span><span data-streak></span></div>'
 			. '<div data-stage><p class="ffc-calc__note">Loading today\'s 5 statements&hellip;</p></div>'
@@ -208,12 +209,14 @@ add_shortcode(
 			. '<h2>How to play</h2>'
 			. '<p>Every day you get five short statements. Some are true facts and some are popular myths. Tap <strong>Fact</strong> or <strong>Myth</strong> for each one. After every answer you see the verified fact behind it, with its source, so you learn something whether you are right or wrong.</p>'
 			. '<p>Everyone gets the same five statements on the same day, so you can compare scores with friends. Share your result as a row of squares: 🟩 for a right answer and 🟥 for a wrong one. It does not give away the answers. A new challenge starts every day at midnight your time. Your streak is kept in your own browser only; we do not store your answers.</p>'
+			. '<h2>Challenge a friend</h2>'
+			. '<p>When you finish, send your result link to a friend. They get the same five statements, even if they open the link on a later day, and when they finish you both see your scores side by side, question by question. They can then share the head-to-head result, or send it back to you. Your score and the name you type travel inside the link itself; nothing is saved on our server.</p>'
 			. '<h2>Where the answers come from</h2>'
 			. '<p>Every answer is a published, verified fact on this site, and each fact links to the source it was checked against, such as NASA, NOAA or the National Park Service. The myths are beliefs many people hold; each one is paired with the fact that corrects it. Nothing in the challenge is made up for the game.</p>'
 			. ( $examples ? '<h2>Some myths we have checked</h2><ul>' . $examples . '</ul>' : '' )
 			. '<h2>Questions and answers</h2>'
 			. '<details><summary>When does the challenge change?</summary><p>At midnight in your own time zone. If you play just after midnight, you get the new day\'s statements.</p></details>'
-			. '<details><summary>Can I play past challenges?</summary><p>Not yet. Each day has one challenge. Come back tomorrow for the next one, or try the <a href="' . esc_url( $quiz ? $quiz : home_url( '/' ) ) . '">guess-the-number quiz</a>, which you can play as often as you like.</p></details>'
+			. '<details><summary>Can I play past challenges?</summary><p>Only through a friend\'s challenge link, which always opens the challenge they played. Otherwise each day has one challenge: come back tomorrow for the next one, or try the <a href="' . esc_url( $quiz ? $quiz : home_url( '/' ) ) . '">guess-the-number quiz</a>, which you can play as often as you like.</p></details>'
 			. '<details><summary>How many myths are in each challenge?</summary><p>Between one and three. It changes every day, so you cannot guess the answers from the pattern.</p></details>'
 			. '<details><summary>I think an answer is wrong. What can I do?</summary><p>Open the fact and use the report link on its page. We check every report against the source and correct the fact if needed.</p></details>';
 	}
@@ -233,6 +236,7 @@ function ffc_daily_script() {
 	var nameRow = root.querySelector('[data-name-row]');
 	var nameIn = root.querySelector('[data-name]');
 	var api = <?php echo wp_json_encode( $api ); ?>;
+	var START = [2026, 11, 4]; // Day 1 = 4 Dec 2026 (month is 0-based).
 	var now = new Date();
 	function pad(n) { return (n < 10 ? '0' : '') + n; }
 	function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -241,34 +245,90 @@ function ffc_daily_script() {
 	function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 	function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 	function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+	function count(m) { return m.filter(function (x) { return x; }).length; }
+	function grid(m) { return m.map(function (x) { return x ? '🟩' : '🟥'; }).join(''); }
+
+	// A friend's challenge in the link: #c<day>-<marks as 5 digits>-<name>, e.g. #c1-10111-Ali.
+	var friend = null;
+	var hm = /^#c(\d{1,5})-([01]{5})(?:-(.{0,40}))?$/.exec(location.hash);
+	if (hm) {
+		var fname = '';
+		try { fname = decodeURIComponent(hm[3] || '').replace(/[<>]/g, '').trim().slice(0, 30); } catch (e) {}
+		friend = { day: parseInt(hm[1], 10), marks: hm[2].split('').map(function (c) { return c === '1'; }), name: fname || 'Your friend' };
+	}
+	var playDate = today;
+	if (friend && friend.day >= 1) {
+		var fd = new Date(START[0], START[1], START[2] + friend.day - 1);
+		// A friend a time zone ahead may already be on tomorrow's challenge.
+		var tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+		if (ymd(fd) <= tomorrow) { playDate = ymd(fd); } else { friend = null; }
+	}
+	var isToday = playDate === today;
 
 	var data, i = 0, marks = [];
 	function showStreak() {
 		var s = load('ffcDailyStreak');
 		if (s && (s.last === today || s.last === yest) && s.n > 0) { streakEl.textContent = '🔥 Streak: ' + s.n + (s.n === 1 ? ' day' : ' days'); }
 	}
+	function myLink() {
+		var name = nameIn ? nameIn.value.trim().slice(0, 30) : '';
+		return location.origin + location.pathname + '#c' + data.day + '-' + marks.map(function (x) { return x ? '1' : '0'; }).join('') + (name ? '-' + encodeURIComponent(name) : '');
+	}
 	function finish() {
-		var right = marks.filter(function (m) { return m; }).length;
-		var grid = marks.map(function (m) { return m ? '🟩' : '🟥'; }).join('');
-		var done = load('ffcDailyDone');
-		if (!done || done.date !== today) {
-			save('ffcDailyDone', { date: today, marks: marks });
-			var s = load('ffcDailyStreak') || { n: 0, last: '' };
-			s.n = s.last === yest ? s.n + 1 : (s.last === today ? s.n : 1);
-			s.last = today;
-			save('ffcDailyStreak', s);
+		var right = count(marks);
+		if (isToday) {
+			var done = load('ffcDailyDone');
+			if (!done || done.date !== today) {
+				save('ffcDailyDone', { date: today, marks: marks });
+				var s = load('ffcDailyStreak') || { n: 0, last: '' };
+				s.n = s.last === yest ? s.n + 1 : (s.last === today ? s.n : 1);
+				s.last = today;
+				save('ffcDailyStreak', s);
+			}
+			showStreak();
 		}
-		showStreak();
 		progEl.textContent = 'Score ' + right + '/5';
 		stage.innerHTML = '';
 		stage.appendChild(el('p', 'ffc-daily__q', right === 5 ? 'Perfect score!' : (right >= 3 ? 'Well done!' : 'Now you know a few more facts.')));
-		stage.appendChild(el('p', 'ffc-daily__grid', grid));
-		stage.appendChild(el('p', 'ffc-calc__note', 'You got ' + right + ' out of 5. A new challenge starts at midnight.'));
+		stage.appendChild(el('p', 'ffc-daily__score', 'You got ' + right + ' right and ' + (5 - right) + ' wrong.'));
+		stage.appendChild(el('p', 'ffc-daily__grid', grid(marks)));
+		if (friend) {
+			var fr = count(friend.marks);
+			var vs = el('div', 'ffc-daily__vs');
+			var verdict = right > fr ? 'You win!' : (right < fr ? friend.name + ' wins this one.' : 'It\'s a tie!');
+			vs.appendChild(el('strong', '', friend.name + ' ' + fr + '/5 vs You ' + right + '/5. ' + verdict));
+			var t = el('table', 'ffc-calc__table ffc-daily__cmp');
+			var th = el('tr');
+			th.appendChild(el('th', '', 'Statement'));
+			th.appendChild(el('th', '', friend.name));
+			th.appendChild(el('th', '', 'You'));
+			var thead = el('thead'); thead.appendChild(th); t.appendChild(thead);
+			var tb = el('tbody');
+			data.items.forEach(function (it, k) {
+				var tr = el('tr');
+				var cut = it.s.length > 60 ? it.s.slice(0, 57) + '…' : it.s;
+				tr.appendChild(el('td', '', (k + 1) + '. ' + cut));
+				tr.appendChild(el('td', '', friend.marks[k] ? '✅' : '❌'));
+				tr.appendChild(el('td', '', marks[k] ? '✅' : '❌'));
+				tb.appendChild(tr);
+			});
+			t.appendChild(tb);
+			vs.appendChild(t);
+			stage.appendChild(vs);
+		}
+		stage.appendChild(el('p', 'ffc-calc__note', friend ? 'Share the head-to-head result, or send it back with your score.' : 'Challenge a friend: share the link below and they will get the same five statements.'));
 		nameRow.hidden = false;
 		function share() {
 			if (!window.ffcShare) { return; }
 			var name = nameIn ? nameIn.value.trim() : '';
-			window.ffcShare(root, (name ? name + ' scored ' : 'I scored ') + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid + ' Can you beat it?');
+			var me = name || 'I';
+			var text;
+			if (friend) {
+				text = friend.name + ' ' + count(friend.marks) + '/5 vs ' + (name || 'me') + ' ' + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid(marks) + ' Can you beat us?';
+			} else {
+				text = (name ? name + ' scored ' : 'I scored ') + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid(marks) + ' Can you beat ' + (name ? name : 'me') + '?';
+			}
+			window.ffcShare(root, text, myLink());
 		}
 		if (nameIn) { nameIn.oninput = share; }
 		share();
@@ -278,6 +338,11 @@ function ffc_daily_script() {
 		var it = data.items[i];
 		progEl.textContent = 'Statement ' + (i + 1) + ' of ' + data.items.length;
 		stage.innerHTML = '';
+		if (friend && i === 0) {
+			var b0 = el('div', 'ffc-daily__vs');
+			b0.appendChild(el('strong', '', friend.name + ' scored ' + count(friend.marks) + '/5 on challenge #' + friend.day + '. Can you beat it?'));
+			stage.appendChild(b0);
+		}
 		stage.appendChild(el('p', 'ffc-daily__q', '“' + it.s + '”'));
 		var btns = el('div', 'ffc-daily__btns');
 		['fact', 'myth'].forEach(function (g) {
@@ -306,14 +371,16 @@ function ffc_daily_script() {
 		stage.appendChild(btns);
 	}
 	showStreak();
-	fetch(api + (api.indexOf('?') > -1 ? '&' : '?') + 'd=' + today).then(function (r) { return r.json(); }).then(function (j) {
+	fetch(api + (api.indexOf('?') > -1 ? '&' : '?') + 'd=' + playDate).then(function (r) { return r.json(); }).then(function (j) {
 		data = j;
-		if (!j.items || j.items.length < 5) { stage.innerHTML = '<p>Today\'s challenge is not ready yet. Please try again later.</p>'; return; }
-		dayEl.textContent = 'Daily challenge #' + j.day;
-		var done = load('ffcDailyDone');
-		if (done && done.date === today && done.marks && done.marks.length === 5) { marks = done.marks; finish(); return; }
+		if (!j.items || j.items.length < 5) { stage.innerHTML = '<p>This challenge is not ready yet. Please try again later.</p>'; return; }
+		dayEl.textContent = (isToday ? 'Daily challenge #' : 'Challenge #') + j.day + (isToday ? '' : ' (from a friend)');
+		if (isToday) {
+			var done = load('ffcDailyDone');
+			if (done && done.date === today && done.marks && done.marks.length === 5) { marks = done.marks; finish(); return; }
+		}
 		ask();
-	}).catch(function () { stage.innerHTML = '<p>Could not load today\'s challenge. Please refresh the page.</p>'; });
+	}).catch(function () { stage.innerHTML = '<p>Could not load the challenge. Please refresh the page.</p>'; });
 })();
 </script>
 	<?php
