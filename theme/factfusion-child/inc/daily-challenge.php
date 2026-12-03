@@ -85,7 +85,7 @@ function ffc_daily_pool() {
 	foreach ( $by_slug as $slug => $f ) {
 		$t = trim( (string) $f->title );
 		// Only titles that read as a plain true statement.
-		if ( isset( $myth_slugs[ $slug ] ) || '' === $t || false !== strpos( $t, '?' ) || preg_match( '/^(why|how|what|when|where|who|which|sources|list|types|history)\b/i', $t ) || preg_match( '/\b(not|no|never|cannot|isn\'t|don\'t|doesn\'t)\b/i', $t ) || str_word_count( $t ) < 4 ) {
+		if ( isset( $myth_slugs[ $slug ] ) || '' === $t || false !== strpos( $t, '?' ) || false !== strpos( $t, ':' ) || preg_match( '/^(why|how|what|when|where|who|which|sources|list|types|history)\b/i', $t ) || preg_match( '/\b(not|no|never|cannot|isn\'t|don\'t|doesn\'t)\b/i', $t ) || str_word_count( $t ) < 4 ) {
 			continue;
 		}
 		$pool['facts'][] = $item( $f, rtrim( $t, '.' ), 'fact' );
