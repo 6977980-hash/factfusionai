@@ -175,6 +175,185 @@ add_action(
 	}
 );
 
+/* -------------------------------------------------------------------------
+ * Friend challenges ("duels"): a small shared scoreboard per challenge link.
+ *
+ * Stored as a transient per code (30 days after the last write), at most 50
+ * players each. A player is a random id kept in the browser, so playing again
+ * replaces that player's row. Writes are rate limited per IP (hashed) and must
+ * come from this site's own pages. Names are plain text, 30 characters at most.
+ * ---------------------------------------------------------------------- */
+
+const FFC_DUEL_TTL = 30 * DAY_IN_SECONDS;
+const FFC_DUEL_MAX = 50;
+
+function ffc_duel_key( $code ) {
+	return 'ffc_duel_' . $code;
+}
+
+/** Clean a player name: plain text, no links, 30 characters at most. */
+function ffc_duel_name( $raw ) {
+	$name = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( sanitize_text_field( (string) $raw ) ) ) );
+	if ( preg_match( '#(https?:|www\.|\.(com|net|org|ru|xyz|info|top)\b|@|<|>)#i', $name ) ) {
+		$name = '';
+	}
+	$name = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 30 ) : substr( $name, 0, 30 );
+	return '' === $name ? 'Player' : $name;
+}
+
+/** Writes must come from this site's pages, and at most 20 per 10 minutes per IP. */
+function ffc_duel_guard( $request ) {
+	$origin = (string) ( $request->get_header( 'origin' ) ? $request->get_header( 'origin' ) : $request->get_header( 'referer' ) );
+	$host   = wp_parse_url( home_url(), PHP_URL_HOST );
+	if ( '' === $origin || wp_parse_url( $origin, PHP_URL_HOST ) !== $host ) {
+		return new WP_Error( 'ffc_duel_origin', 'Please play on the challenge page.', array( 'status' => 403 ) );
+	}
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$key = 'ffc_duel_rl_' . substr( md5( wp_salt( 'nonce' ) . $ip ), 0, 16 );
+	$n   = (int) get_transient( $key );
+	if ( $n >= 20 ) {
+		return new WP_Error( 'ffc_duel_slow', 'Too many tries. Please wait a few minutes.', array( 'status' => 429 ) );
+	}
+	set_transient( $key, $n + 1, 10 * MINUTE_IN_SECONDS );
+	return true;
+}
+
+/** Public view of a duel: players sorted by score, with a flag for the asking player. */
+function ffc_duel_public( $code, $duel, $pid = '' ) {
+	$players = array();
+	foreach ( $duel['p'] as $id => $row ) {
+		$players[] = array(
+			'n'  => $row['n'],
+			'm'  => $row['m'],
+			's'  => substr_count( $row['m'], '1' ),
+			't'  => (int) $row['t'],
+			'me' => '' !== $pid && hash_equals( (string) $id, (string) $pid ),
+		);
+	}
+	usort(
+		$players,
+		static function ( $a, $b ) {
+			return $b['s'] <=> $a['s'] ?: $a['t'] <=> $b['t'];
+		}
+	);
+	return array(
+		'code'    => $code,
+		'day'     => (int) $duel['day'],
+		'players' => $players,
+	);
+}
+
+/** Add or replace a player's row and save. */
+function ffc_duel_put( $code, $duel, $pid, $name, $marks ) {
+	if ( ! isset( $duel['p'][ $pid ] ) && count( $duel['p'] ) >= FFC_DUEL_MAX ) {
+		return new WP_Error( 'ffc_duel_full', 'This challenge is full.', array( 'status' => 409 ) );
+	}
+	$duel['p'][ $pid ] = array(
+		'n' => ffc_duel_name( $name ),
+		'm' => $marks,
+		't' => isset( $duel['p'][ $pid ] ) ? $duel['p'][ $pid ]['t'] : time(),
+	);
+	set_transient( ffc_duel_key( $code ), $duel, FFC_DUEL_TTL );
+	return $duel;
+}
+
+function ffc_duel_nocache( $data, $status = 200 ) {
+	$res = rest_ensure_response( $data );
+	$res->set_status( $status );
+	$res->header( 'Cache-Control', 'no-store, max-age=0' );
+	$res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+	return $res;
+}
+
+add_action(
+	'rest_api_init',
+	static function () {
+		$code_re = '(?P<code>[a-z0-9]{8})';
+		$input   = array(
+			'marks' => array(
+				'type'     => 'string',
+				'required' => true,
+				'pattern'  => '^[01]{5}$',
+			),
+			'name'  => array(
+				'type'    => 'string',
+				'default' => '',
+			),
+			'pid'   => array(
+				'type'     => 'string',
+				'required' => true,
+				'pattern'  => '^[a-z0-9]{12,32}$',
+			),
+		);
+		// Start a duel for a challenge day.
+		register_rest_route(
+			'factfusion/v1',
+			'/daily/duel',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => 'ffc_duel_guard',
+				'args'                => $input + array(
+					'day' => array(
+						'type'     => 'integer',
+						'required' => true,
+						'minimum'  => 1,
+					),
+				),
+				'callback'            => static function ( $request ) {
+					$day = (int) $request['day'];
+					if ( $day > ffc_daily_number( gmdate( 'Y-m-d', time() + DAY_IN_SECONDS ) ) ) {
+						return new WP_Error( 'ffc_duel_day', 'Unknown challenge.', array( 'status' => 400 ) );
+					}
+					do {
+						$code = strtolower( wp_generate_password( 8, false, false ) );
+					} while ( false !== get_transient( ffc_duel_key( $code ) ) );
+					$duel = ffc_duel_put( $code, array( 'day' => $day, 'p' => array() ), (string) $request['pid'], (string) $request['name'], (string) $request['marks'] );
+					return is_wp_error( $duel ) ? $duel : ffc_duel_nocache( ffc_duel_public( $code, $duel, (string) $request['pid'] ), 201 );
+				},
+			)
+		);
+		// Read a duel's scoreboard.
+		register_rest_route(
+			'factfusion/v1',
+			'/daily/duel/' . $code_re,
+			array(
+				array(
+					'methods'             => 'GET',
+					'permission_callback' => '__return_true',
+					'args'                => array(
+						'pid' => array(
+							'type'    => 'string',
+							'default' => '',
+						),
+					),
+					'callback'            => static function ( $request ) {
+						$duel = get_transient( ffc_duel_key( $request['code'] ) );
+						if ( ! is_array( $duel ) ) {
+							return new WP_Error( 'ffc_duel_gone', 'This challenge has expired.', array( 'status' => 404 ) );
+						}
+						$pid = preg_match( '/^[a-z0-9]{12,32}$/', (string) $request['pid'] ) ? (string) $request['pid'] : '';
+						return ffc_duel_nocache( ffc_duel_public( $request['code'], $duel, $pid ) );
+					},
+				),
+				// Join (or update your own row).
+				array(
+					'methods'             => 'POST',
+					'permission_callback' => 'ffc_duel_guard',
+					'args'                => $input,
+					'callback'            => static function ( $request ) {
+						$duel = get_transient( ffc_duel_key( $request['code'] ) );
+						if ( ! is_array( $duel ) ) {
+							return new WP_Error( 'ffc_duel_gone', 'This challenge has expired.', array( 'status' => 404 ) );
+						}
+						$duel = ffc_duel_put( $request['code'], $duel, (string) $request['pid'], (string) $request['name'], (string) $request['marks'] );
+						return is_wp_error( $duel ) ? $duel : ffc_duel_nocache( ffc_duel_public( $request['code'], $duel, (string) $request['pid'] ) );
+					},
+				),
+			)
+		);
+	}
+);
+
 add_shortcode(
 	'ffc_daily',
 	static function () {
@@ -208,9 +387,10 @@ add_shortcode(
 			. '</div>'
 			. '<h2>How to play</h2>'
 			. '<p>Every day you get five short statements. Some are true facts and some are popular myths. Tap <strong>Fact</strong> or <strong>Myth</strong> for each one. After every answer you see the verified fact behind it, with its source, so you learn something whether you are right or wrong.</p>'
-			. '<p>Everyone gets the same five statements on the same day, so you can compare scores with friends. Share your result as a row of squares: 🟩 for a right answer and 🟥 for a wrong one. It does not give away the answers. A new challenge starts every day at midnight your time. Your streak is kept in your own browser only; we do not store your answers.</p>'
+			. '<p>Everyone gets the same five statements on the same day, so you can compare scores with friends. Share your result as a row of squares: 🟩 for a right answer and 🟥 for a wrong one. It does not give away the answers. A new challenge starts every day at midnight your time. Your streak is kept in your own browser only.</p>'
 			. '<h2>Challenge a friend</h2>'
-			. '<p>When you finish, send your result link to a friend. They get the same five statements, even if they open the link on a later day, and when they finish you both see your scores side by side, question by question. They can then share the head-to-head result, or send it back to you. Your score and the name you type travel inside the link itself; nothing is saved on our server.</p>'
+			. '<p>When you finish, send your challenge link to friends. They get the same five statements, even if they open the link on a later day. Everyone who plays from the same link joins one small scoreboard, so you see their scores and they see yours, on any device. Open the page again later to see who else has played.</p>'
+			. '<p>To run the scoreboard we keep only the name you type (or &ldquo;Player&rdquo;), your score and your right/wrong pattern, for 30 days after the last player joins. No account, no email, nothing else.</p>'
 			. '<h2>Where the answers come from</h2>'
 			. '<p>Every answer is a published, verified fact on this site, and each fact links to the source it was checked against, such as NASA, NOAA or the National Park Service. The myths are beliefs many people hold; each one is paired with the fact that corrects it. Nothing in the challenge is made up for the game.</p>'
 			. ( $examples ? '<h2>Some myths we have checked</h2><ul>' . $examples . '</ul>' : '' )
@@ -223,7 +403,8 @@ add_shortcode(
 );
 
 function ffc_daily_script() {
-	$api = rest_url( 'factfusion/v1/daily' );
+	$api  = rest_url( 'factfusion/v1/daily' );
+	$duel = rest_url( 'factfusion/v1/daily/duel' );
 	?>
 <script>
 (function () {
@@ -236,43 +417,123 @@ function ffc_daily_script() {
 	var nameRow = root.querySelector('[data-name-row]');
 	var nameIn = root.querySelector('[data-name]');
 	var api = <?php echo wp_json_encode( $api ); ?>;
+	var duelApi = <?php echo wp_json_encode( $duel ); ?>;
 	var START = [2026, 11, 4]; // Day 1 = 4 Dec 2026 (month is 0-based).
 	var now = new Date();
 	function pad(n) { return (n < 10 ? '0' : '') + n; }
 	function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+	function dayDate(n) { return ymd(new Date(START[0], START[1], START[2] + n - 1)); }
 	var today = ymd(now);
 	var yest = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-	function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-	function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+	var tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+	var mem = {};
+	function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return mem[k] || null; } }
+	function save(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 	function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
 	function count(m) { return m.filter(function (x) { return x; }).length; }
 	function grid(m) { return m.map(function (x) { return x ? '🟩' : '🟥'; }).join(''); }
+	function bits(m) { return m.map(function (x) { return x ? '1' : '0'; }).join(''); }
+	function q(url, params) { return url + (url.indexOf('?') > -1 ? '&' : '?') + params; }
 
-	// A friend's challenge in the link: #c<day>-<marks as 5 digits>-<name>, e.g. #c1-10111-Ali.
-	var friend = null;
-	var hm = /^#c(\d{1,5})-([01]{5})(?:-(.{0,40}))?$/.exec(location.hash);
-	if (hm) {
-		var fname = '';
-		try { fname = decodeURIComponent(hm[3] || '').replace(/[<>]/g, '').trim().slice(0, 30); } catch (e) {}
-		friend = { day: parseInt(hm[1], 10), marks: hm[2].split('').map(function (c) { return c === '1'; }), name: fname || 'Your friend' };
+	// This browser's anonymous player id (random, no personal data).
+	var pid = load('ffcPid');
+	if (!pid || !/^[a-z0-9]{12,32}$/.test(pid)) {
+		pid = '';
+		for (var r = 0; r < 20; r++) { pid += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); }
+		save('ffcPid', pid);
 	}
-	var playDate = today;
-	if (friend && friend.day >= 1) {
-		var fd = new Date(START[0], START[1], START[2] + friend.day - 1);
-		// A friend a time zone ahead may already be on tomorrow's challenge.
-		var tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-		if (ymd(fd) <= tomorrow) { playDate = ymd(fd); } else { friend = null; }
-	}
-	var isToday = playDate === today;
+	if (nameIn) { var savedName = load('ffcName'); if (savedName) { nameIn.value = savedName; } }
 
-	var data, i = 0, marks = [];
+	// Links: #d-<code> (shared scoreboard) or the older #c<day>-<marks>-<name>.
+	var duelCode = null, legacy = null;
+	var dm = /^#d-([a-z0-9]{8})$/.exec(location.hash);
+	var cm = /^#c(\d{1,5})-([01]{5})(?:-(.{0,40}))?$/.exec(location.hash);
+	if (dm) { duelCode = dm[1]; }
+	else if (cm) {
+		var ln = '';
+		try { ln = decodeURIComponent(cm[3] || '').replace(/[<>]/g, '').trim().slice(0, 30); } catch (e) {}
+		legacy = { day: parseInt(cm[1], 10), marks: cm[2].split('').map(function (c) { return c === '1'; }), name: ln || 'Your friend' };
+	}
+
+	var data, i = 0, marks = [], board = null, playDate = today, isToday = true;
+
 	function showStreak() {
 		var s = load('ffcDailyStreak');
 		if (s && (s.last === today || s.last === yest) && s.n > 0) { streakEl.textContent = '🔥 Streak: ' + s.n + (s.n === 1 ? ' day' : ' days'); }
 	}
-	function myLink() {
-		var name = nameIn ? nameIn.value.trim().slice(0, 30) : '';
-		return location.origin + location.pathname + '#c' + data.day + '-' + marks.map(function (x) { return x ? '1' : '0'; }).join('') + (name ? '-' + encodeURIComponent(name) : '');
+	function post(url, body) {
+		return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw j; } return j; }); });
+	}
+	function getBoard(code) {
+		return fetch(q(duelApi + '/' + code, 'pid=' + pid + '&t=' + Date.now()), { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw j; } return j; }); });
+	}
+	function myName() { return nameIn ? nameIn.value.trim().slice(0, 30) : ''; }
+	function shareLink() {
+		return location.origin + location.pathname + (board ? '#d-' + board.code : '#c' + data.day + '-' + bits(marks));
+	}
+	function share() {
+		if (!window.ffcShare || !data) { return; }
+		var right = count(marks);
+		var text;
+		var others = board ? board.players.filter(function (p) { return !p.me; }) : [];
+		if (others.length) {
+			var top = board.players.slice(0, 3).map(function (p) { return (p.me ? (myName() || 'me') : p.n) + ' ' + p.s + '/5'; }).join(', ');
+			text = top + ' on FactFusion Daily Myth or Fact #' + data.day + '. Can you beat us?';
+		} else {
+			text = (myName() ? myName() + ' scored ' : 'I scored ') + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid(marks) + ' Can you beat ' + (myName() || 'me') + '?';
+		}
+		window.ffcShare(root, text, shareLink());
+	}
+	function renderBoard(box) {
+		box.innerHTML = '';
+		if (!board) { return; }
+		var others = board.players.filter(function (p) { return !p.me; });
+		var meRow = board.players.filter(function (p) { return p.me; })[0];
+		if (others.length === 1 && meRow) {
+			var o = others[0];
+			var v = meRow.s > o.s ? 'You win!' : (meRow.s < o.s ? o.n + ' wins this one.' : 'It\'s a tie!');
+			box.appendChild(el('strong', '', o.n + ' ' + o.s + '/5 vs You ' + meRow.s + '/5. ' + v));
+		} else if (others.length > 1 && meRow) {
+			var rank = board.players.indexOf(meRow) + 1;
+			box.appendChild(el('strong', '', 'You are #' + rank + ' of ' + board.players.length + ' players.'));
+		} else {
+			box.appendChild(el('strong', '', 'No friends have played yet. Send them your link below!'));
+		}
+		var t = el('table', 'ffc-calc__table ffc-daily__cmp');
+		var hr = el('tr');
+		['#', 'Player', 'Score', 'Answers'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+		var th = el('thead'); th.appendChild(hr); t.appendChild(th);
+		var tb = el('tbody');
+		board.players.forEach(function (p, k) {
+			var tr = el('tr');
+			tr.appendChild(el('td', '', String(k + 1)));
+			tr.appendChild(el('td', '', p.me ? p.n + ' (you)' : p.n));
+			tr.appendChild(el('td', '', p.s + '/5'));
+			tr.appendChild(el('td', '', grid(p.m.split('').map(function (c) { return c === '1'; }))));
+			if (p.me) { tr.style.fontWeight = '700'; }
+			tb.appendChild(tr);
+		});
+		t.appendChild(tb);
+		box.appendChild(t);
+		var rf = el('button', 'ffc-daily__next', 'Refresh scores');
+		rf.type = 'button';
+		rf.onclick = function () { rf.disabled = true; getBoard(board.code).then(function (b) { board = b; renderBoard(box); share(); }).catch(function () { rf.disabled = false; }); };
+		box.appendChild(rf);
+	}
+	function syncDuel(box) {
+		var body = { marks: bits(marks), name: myName(), pid: pid };
+		var known = duelCode || load('ffcDuel' + data.day);
+		var req = known ? post(duelApi + '/' + known, body) : post(duelApi, Object.assign({ day: data.day }, body));
+		return req.then(function (b) {
+			board = b;
+			save('ffcDuel' + data.day, b.code); // Reopening the page later shows this scoreboard.
+			renderBoard(box); share();
+		}).catch(function (err) {
+			if (known && !duelCode && err && err.code === 'ffc_duel_gone') { save('ffcDuel' + data.day, null); }
+			box.innerHTML = '';
+			box.appendChild(el('p', 'ffc-calc__note', (err && err.message) ? err.message : 'The scoreboard is not available right now. You can still share your score.'));
+			share();
+		});
 	}
 	function finish() {
 		var right = count(marks);
@@ -292,55 +553,36 @@ function ffc_daily_script() {
 		stage.appendChild(el('p', 'ffc-daily__q', right === 5 ? 'Perfect score!' : (right >= 3 ? 'Well done!' : 'Now you know a few more facts.')));
 		stage.appendChild(el('p', 'ffc-daily__score', 'You got ' + right + ' right and ' + (5 - right) + ' wrong.'));
 		stage.appendChild(el('p', 'ffc-daily__grid', grid(marks)));
-		if (friend) {
-			var fr = count(friend.marks);
-			var vs = el('div', 'ffc-daily__vs');
-			var verdict = right > fr ? 'You win!' : (right < fr ? friend.name + ' wins this one.' : 'It\'s a tie!');
-			vs.appendChild(el('strong', '', friend.name + ' ' + fr + '/5 vs You ' + right + '/5. ' + verdict));
-			var t = el('table', 'ffc-calc__table ffc-daily__cmp');
-			var th = el('tr');
-			th.appendChild(el('th', '', 'Statement'));
-			th.appendChild(el('th', '', friend.name));
-			th.appendChild(el('th', '', 'You'));
-			var thead = el('thead'); thead.appendChild(th); t.appendChild(thead);
-			var tb = el('tbody');
-			data.items.forEach(function (it, k) {
-				var tr = el('tr');
-				var cut = it.s.length > 60 ? it.s.slice(0, 57) + '…' : it.s;
-				tr.appendChild(el('td', '', (k + 1) + '. ' + cut));
-				tr.appendChild(el('td', '', friend.marks[k] ? '✅' : '❌'));
-				tr.appendChild(el('td', '', marks[k] ? '✅' : '❌'));
-				tb.appendChild(tr);
-			});
-			t.appendChild(tb);
-			vs.appendChild(t);
-			stage.appendChild(vs);
-		}
-		stage.appendChild(el('p', 'ffc-calc__note', friend ? 'Share the head-to-head result, or send it back with your score.' : 'Challenge a friend: share the link below and they will get the same five statements.'));
+		var box = el('div', 'ffc-daily__vs');
+		box.appendChild(el('p', 'ffc-calc__note', 'Loading the scoreboard…'));
+		stage.appendChild(box);
+		stage.appendChild(el('p', 'ffc-calc__note', 'Type your name so friends know who to beat, then send them your challenge link.'));
 		nameRow.hidden = false;
-		function share() {
-			if (!window.ffcShare) { return; }
-			var name = nameIn ? nameIn.value.trim() : '';
-			var me = name || 'I';
-			var text;
-			if (friend) {
-				text = friend.name + ' ' + count(friend.marks) + '/5 vs ' + (name || 'me') + ' ' + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid(marks) + ' Can you beat us?';
-			} else {
-				text = (name ? name + ' scored ' : 'I scored ') + right + '/5 on FactFusion Daily Myth or Fact #' + data.day + ' ' + grid(marks) + ' Can you beat ' + (name ? name : 'me') + '?';
-			}
-			window.ffcShare(root, text, myLink());
+		var timer = null;
+		if (nameIn) {
+			nameIn.oninput = function () {
+				save('ffcName', myName());
+				share();
+				clearTimeout(timer);
+				timer = setTimeout(function () { syncDuel(box); }, 900);
+			};
 		}
-		if (nameIn) { nameIn.oninput = share; }
 		share();
+		syncDuel(box);
 	}
 	function ask() {
 		if (i >= data.items.length) { finish(); return; }
 		var it = data.items[i];
 		progEl.textContent = 'Statement ' + (i + 1) + ' of ' + data.items.length;
 		stage.innerHTML = '';
-		if (friend && i === 0) {
+		if (i === 0 && (board || legacy)) {
 			var b0 = el('div', 'ffc-daily__vs');
-			b0.appendChild(el('strong', '', friend.name + ' scored ' + count(friend.marks) + '/5 on challenge #' + friend.day + '. Can you beat it?'));
+			if (board && board.players.length) {
+				var tp = board.players[0];
+				b0.appendChild(el('strong', '', tp.n + ' scored ' + tp.s + '/5 on challenge #' + board.day + (board.players.length > 1 ? ' (' + board.players.length + ' players so far)' : '') + '. Can you beat it?'));
+			} else if (legacy) {
+				b0.appendChild(el('strong', '', legacy.name + ' scored ' + count(legacy.marks) + '/5 on challenge #' + legacy.day + '. Can you beat it?'));
+			}
 			stage.appendChild(b0);
 		}
 		stage.appendChild(el('p', 'ffc-daily__q', '“' + it.s + '”'));
@@ -370,17 +612,38 @@ function ffc_daily_script() {
 		});
 		stage.appendChild(btns);
 	}
+	function start() {
+		isToday = playDate === today;
+		return fetch(q(api, 'd=' + playDate)).then(function (r) { return r.json(); }).then(function (j) {
+			data = j;
+			if (!j.items || j.items.length < 5) { stage.innerHTML = '<p>This challenge is not ready yet. Please try again later.</p>'; return; }
+			dayEl.textContent = (isToday ? 'Daily challenge #' : 'Challenge #') + j.day + (isToday ? '' : ' (from a friend)');
+			var mine = board ? board.players.filter(function (p) { return p.me; })[0] : null;
+			if (mine) { marks = mine.m.split('').map(function (c) { return c === '1'; }); finish(); return; }
+			if (isToday) {
+				var done = load('ffcDailyDone');
+				if (done && done.date === today && done.marks && done.marks.length === 5) { marks = done.marks; finish(); return; }
+			}
+			ask();
+		});
+	}
 	showStreak();
-	fetch(api + (api.indexOf('?') > -1 ? '&' : '?') + 'd=' + playDate).then(function (r) { return r.json(); }).then(function (j) {
-		data = j;
-		if (!j.items || j.items.length < 5) { stage.innerHTML = '<p>This challenge is not ready yet. Please try again later.</p>'; return; }
-		dayEl.textContent = (isToday ? 'Daily challenge #' : 'Challenge #') + j.day + (isToday ? '' : ' (from a friend)');
-		if (isToday) {
-			var done = load('ffcDailyDone');
-			if (done && done.date === today && done.marks && done.marks.length === 5) { marks = done.marks; finish(); return; }
-		}
-		ask();
-	}).catch(function () { stage.innerHTML = '<p>Could not load the challenge. Please refresh the page.</p>'; });
+	var ready;
+	if (duelCode) {
+		ready = getBoard(duelCode).then(function (b) {
+			board = b;
+			var d = dayDate(b.day);
+			if (d <= tomorrow) { playDate = d; }
+		}).catch(function () {
+			duelCode = null;
+			stage.innerHTML = '';
+			stage.appendChild(el('p', 'ffc-calc__note', 'That challenge link has expired. Here is today\'s challenge instead.'));
+		}).then(start);
+	} else {
+		if (legacy && legacy.day >= 1 && dayDate(legacy.day) <= tomorrow) { playDate = dayDate(legacy.day); }
+		ready = start();
+	}
+	ready.catch(function () { stage.innerHTML = '<p>Could not load the challenge. Please refresh the page.</p>'; });
 })();
 </script>
 	<?php
