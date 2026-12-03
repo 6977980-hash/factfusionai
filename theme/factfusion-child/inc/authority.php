@@ -704,38 +704,9 @@ add_action(
 	}
 );
 
-add_shortcode(
-	'ffc_quiz',
-	static function () {
-		$items = ffc_quiz_items();
-		if ( count( $items ) < 5 ) {
-			return '<p>' . esc_html__( 'The quiz needs a few more verified facts. Please check back soon.', 'factfusion-ai' ) . '</p>';
-		}
-		$cats = array();
-		foreach ( $items as $item ) {
-			$cats[ $item['c'] ] = ( $cats[ $item['c'] ] ?? 0 ) + 1;
-		}
-		$names = array();
-		if ( class_exists( 'FactFusion_Categories' ) ) {
-			foreach ( FactFusion_Categories::all( true ) as $category ) {
-				$names[ $category->slug ] = $category->name;
-			}
-		}
-		$options = '<option value="">' . esc_html__( 'All subjects', 'factfusion-ai' ) . '</option>';
-		foreach ( $cats as $slug => $n ) {
-			if ( $n >= 5 && isset( $names[ $slug ] ) ) {
-				$options .= '<option value="' . esc_attr( $slug ) . '">' . esc_html( $names[ $slug ] ) . '</option>';
-			}
-		}
-		ob_start();
-		?>
-<div class="ffc-auth ffc-quiz" data-ffc-quiz>
-<p class="ffc-auth__lead">Each question is a real fact with one number hidden. Pick the right number, then see the fact and the source it was checked against. Ten questions a round.</p>
-<p><label>Subject: <select data-ffc-quiz-cat><?php echo $options; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?></select></label></p>
-<div class="ffc-quiz__card" data-ffc-quiz-card aria-live="polite">
-<noscript><p>The quiz needs JavaScript. You can still <a href="<?php echo esc_url( class_exists( 'FactFusion_Router' ) ? FactFusion_Router::browse_url() : home_url( '/' ) ); ?>">browse every fact</a>.</p></noscript>
-</div>
-<script type="application/json" data-ffc-quiz-data><?php echo wp_json_encode( $items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
+/** The quiz's script, printed once in the footer (see the [ffc_quiz] shortcode). */
+function ffc_quiz_script() {
+	?>
 <script>
 (function () {
 	var root = document.querySelector('[data-ffc-quiz]');
@@ -744,7 +715,8 @@ add_shortcode(
 	var card = root.querySelector('[data-ffc-quiz-card]');
 	var select = root.querySelector('[data-ffc-quiz-cat]');
 	var round = [], at = 0, score = 0;
-	var NUM = /\d[\d,]*(?:\.\d+)?/;
+	// A number like 1,250 or 2.5; a comma after it ("October 14, 1947") is not part of it.
+	var NUM = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
 
 	function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 	function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -759,7 +731,7 @@ add_shortcode(
 		var commas = raw.indexOf(',') > -1;
 		var out = [raw], seen = {}; seen[raw] = 1;
 		var year = !dec && !commas && v >= 1000 && v <= new Date().getFullYear();
-		var pct = /^\s*(%|percent)/.test(after);
+		var pct = /^\s*(%|percent)/i.test(after); // "Percent" in titles is capitalized
 		var tries = year ? [-50, -30, -20, -10, 10, 20, 30] : [0.5, 2, 3, 0.25, 10, 0.1, 4, 1.5];
 		shuffle(tries);
 		for (var i = 0; i < tries.length && out.length < 3; i++) {
@@ -772,12 +744,22 @@ add_shortcode(
 		}
 		return out.length === 3 ? shuffle(out) : null;
 	}
+	// Hides the first number that is a real quantity. Model names and labels (SHA-1, F-22,
+	// Boeing 787, Apollo 11), "1 in 12" and "20s" make silly questions, so they are skipped.
 	function build(item) {
-		var m = item.t.match(NUM);
-		if (!m || parseFloat(m[0].replace(/,/g, '')) === 0) { return null; }
-		var opts = choices(m[0], item.t.slice(m.index + m[0].length));
-		if (!opts) { return null; }
-		return { item: item, answer: m[0], opts: opts, text: item.t.slice(0, m.index) + '___' + item.t.slice(m.index + m[0].length) };
+		var t = item.t, m;
+		NUM.lastIndex = 0;
+		while ((m = NUM.exec(t))) {
+			var before = t.slice(0, m.index), after = t.slice(m.index + m[0].length);
+			var v = parseFloat(m[0].replace(/,/g, ''));
+			if (v === 0 || v === 1) { continue; }
+			if (/[A-Za-z\-\/]$/.test(before) || /^[A-Za-z]/.test(after)) { continue; }
+			if (/\b(Apollo|Boeing|Ariane|Voyager|Mark|Model|Version|Expedition|Flight|Gemini|Mission|No\.)\s$/i.test(before)) { continue; }
+			var opts = choices(m[0], after);
+			if (!opts) { return null; }
+			return { item: item, answer: m[0], opts: opts, text: before + '___' + after };
+		}
+		return null;
 	}
 	function start() {
 		var cat = select.value, pool = [];
@@ -823,6 +805,46 @@ add_shortcode(
 	start();
 })();
 </script>
+	<?php
+}
+
+add_shortcode(
+	'ffc_quiz',
+	static function () {
+		$items = ffc_quiz_items();
+		if ( count( $items ) < 5 ) {
+			return '<p>' . esc_html__( 'The quiz needs a few more verified facts. Please check back soon.', 'factfusion-ai' ) . '</p>';
+		}
+		$cats = array();
+		foreach ( $items as $item ) {
+			$cats[ $item['c'] ] = ( $cats[ $item['c'] ] ?? 0 ) + 1;
+		}
+		$names = array();
+		if ( class_exists( 'FactFusion_Categories' ) ) {
+			foreach ( FactFusion_Categories::all( true ) as $category ) {
+				$names[ $category->slug ] = $category->name;
+			}
+		}
+		$options = '<option value="">' . esc_html__( 'All subjects', 'factfusion-ai' ) . '</option>';
+		foreach ( $cats as $slug => $n ) {
+			if ( $n >= 5 && isset( $names[ $slug ] ) ) {
+				$options .= '<option value="' . esc_attr( $slug ) . '">' . esc_html( $names[ $slug ] ) . '</option>';
+			}
+		}
+		// The quiz script prints in the footer: inside page content, WordPress's text filters
+		// turn && into &#038; and add <p> tags, which broke the script and left the quiz empty.
+		if ( ! has_action( 'wp_footer', 'ffc_quiz_script' ) ) {
+			add_action( 'wp_footer', 'ffc_quiz_script', 20 );
+		}
+		ob_start();
+		?>
+<div class="ffc-auth ffc-quiz" data-ffc-quiz>
+<p class="ffc-auth__lead">Each question is a real fact with one number hidden. Pick the right number, then see the fact and the source it was checked against. Ten questions a round.</p>
+<p><label>Subject: <select data-ffc-quiz-cat><?php echo $options; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?></select></label></p>
+<div class="ffc-quiz__card" data-ffc-quiz-card aria-live="polite">
+<noscript><p>The quiz needs JavaScript. You can still <a href="<?php echo esc_url( class_exists( 'FactFusion_Router' ) ? FactFusion_Router::browse_url() : home_url( '/' ) ); ?>">browse every fact</a>.</p></noscript>
+</div>
+<script type="application/json" data-ffc-quiz-data><?php echo wp_json_encode( $items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
 <p class="ff-meta">Wrong choices are made up for the quiz. Only the highlighted right answer is a verified fact.</p>
 </div>
 		<?php
