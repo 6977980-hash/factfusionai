@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const FFC_AUTH_PAGES_VERSION = '1';
+const FFC_AUTH_PAGES_VERSION = '2'; // 2: planet calculators (inc/planet-tools.php).
 const FFC_AUTH_META          = '_ffc_authority';
 const FFC_DATASET_DIR        = 'factfusion-data';
 const FFC_DATASET_FILE       = 'factfusion-verified-facts';
@@ -48,6 +48,18 @@ function ffc_auth_pages() {
 			'meta_title'  => 'Change Log and Corrections',
 			'description' => 'Every change to FactFusion in the open: facts added, updated or withdrawn, corrections from reader reports, and changes to how we check facts.',
 			'shortcode'   => 'ffc_changelog',
+		),
+		'age-on-other-planets'    => array(
+			'title'       => 'Age on Other Planets Calculator',
+			'meta_title'  => 'Age on Other Planets Calculator: Your Age on Mars and More',
+			'description' => 'How old would you be on Mars, Mercury or Jupiter? Enter your birthday to see your age in planet years and your next birthday there, using NASA data.',
+			'shortcode'   => 'ffc_planet_age',
+		),
+		'weight-on-other-planets' => array(
+			'title'       => 'Weight on Other Planets Calculator',
+			'meta_title'  => 'Weight on Other Planets Calculator (NASA Gravity Data)',
+			'description' => 'What would you weigh on the Moon, Mars or Jupiter? Enter your weight in kg or lb and see it on every planet, using NASA surface gravity values.',
+			'shortcode'   => 'ffc_planet_weight',
 		),
 	);
 }
@@ -1002,7 +1014,7 @@ add_filter(
 			return $output;
 		}
 		$links = array();
-		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'changelog' => 'Change log' ) as $slug => $label ) {
+		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'age-on-other-planets' => 'Age on other planets', 'weight-on-other-planets' => 'Weight on other planets', 'changelog' => 'Change log' ) as $slug => $label ) {
 			$url = ffc_auth_url( $slug );
 			if ( $url ) {
 				$links[] = '<li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
