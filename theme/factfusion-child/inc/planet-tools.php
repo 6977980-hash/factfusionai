@@ -370,27 +370,60 @@ add_filter(
 		if ( 'factfusion_home_quiz' !== $tag || ! is_string( $output ) || ! function_exists( 'ffc_auth_url' ) ) {
 			return $output;
 		}
+		// slug => name, line, button, emoji, accent colour.
 		$tools = array(
-			'daily-myth-or-fact'      => array( 'Daily myth or fact', 'Five new statements every day. Keep your streak going.' ),
-			'age-on-other-planets'    => array( 'Age on other planets', 'How old would you be on Mars or Mercury?' ),
-			'weight-on-other-planets' => array( 'Weight on other planets', 'What would a scale read on the Moon or Jupiter?' ),
-			'space-travel-time'       => array( 'Space travel time', 'How long to drive, fly or beam to the Moon or Mars?' ),
-			'quiz'                    => array( 'Fact quiz', 'Guess the number. Every answer comes from a sourced fact.' ),
+			'daily-myth-or-fact'      => array( 'Daily myth or fact', 'Five new statements every day. Beat your friends and keep your streak going.', 'Play now', '🧠', '#7c3aed' ),
+			'age-on-other-planets'    => array( 'Age on other planets', 'How old would you be on Mars or Mercury?', 'Find my age', '🪐', '#2563eb' ),
+			'weight-on-other-planets' => array( 'Weight on other planets', 'What would a scale read on the Moon or Jupiter?', 'Check my weight', '⚖️', '#0d9488' ),
+			'space-travel-time'       => array( 'Space travel time', 'How long to drive, fly or beam to the Moon or Mars?', 'Plan a trip', '🚀', '#ea580c' ),
+			'quiz'                    => array( 'Fact quiz', 'Guess the number. Every answer comes from a sourced fact.', 'Start the quiz', '🎯', '#db2777' ),
 		);
 		$tiles = '';
+		$first = true;
 		foreach ( $tools as $slug => $t ) {
 			$url = ffc_auth_url( $slug );
-			if ( $url ) {
-				$tiles .= '<li><a class="ff-tile" href="' . esc_url( $url ) . '"><span class="ff-tile__name">' . esc_html( $t[0] ) . '</span><span class="ff-tile__count">' . esc_html( $t[1] ) . '</span></a></li>';
+			if ( ! $url ) {
+				continue;
 			}
+			$tiles .= '<li class="ffc-tool' . ( $first ? ' ffc-tool--hero' : '' ) . '" style="--c:' . esc_attr( $t[4] ) . '"><a class="ffc-tool__link" href="' . esc_url( $url ) . '">'
+				. '<span class="ffc-tool__icon" aria-hidden="true">' . $t[3] . '</span>'
+				. '<span class="ffc-tool__body">' . ( $first ? '<span class="ffc-tool__badge">New every day</span>' : '' )
+				. '<span class="ffc-tool__name">' . esc_html( $t[0] ) . '</span>'
+				. '<span class="ffc-tool__text">' . esc_html( $t[1] ) . '</span>'
+				. '<span class="ffc-tool__cta">' . esc_html( $t[2] ) . ' <span aria-hidden="true">&rarr;</span></span></span></a></li>';
+			$first = false;
 		}
 		if ( '' === $tiles ) {
 			return $output;
 		}
+		$css = '<style>'
+			. '.ffc-tools{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}'
+			. '@media (min-width:640px){.ffc-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.ffc-tool--hero{grid-column:1/-1}}'
+			. '@media (min-width:1000px){.ffc-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.ffc-tool--hero{grid-column:span 2}}'
+			. '.ffc-tool{--tint:rgba(127,127,127,.08);margin:0}'
+			. '@supports (background:color-mix(in srgb,red 10%,white)){.ffc-tool{--tint:color-mix(in srgb,var(--c) 10%,transparent)}}'
+			. '.ffc-tool__link{position:relative;display:flex;gap:1rem;align-items:flex-start;height:100%;box-sizing:border-box;padding:1.25rem 1.25rem 1.15rem;border:1px solid var(--wp--preset--color--border,rgba(127,127,127,.3));border-radius:18px;background:linear-gradient(135deg,var(--tint),transparent 70%),var(--wp--preset--color--bg,#fff);color:var(--wp--preset--color--text,inherit);text-decoration:none;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}'
+			. '.ffc-tool__link::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c)}'
+			. '.ffc-tool__link:hover,.ffc-tool__link:focus-visible{transform:translateY(-4px);border-color:var(--c);box-shadow:0 14px 30px rgba(11,18,32,.14);color:var(--wp--preset--color--text,inherit)}'
+			. '.ffc-tool__link:focus-visible{outline:3px solid var(--c);outline-offset:2px}'
+			. '.ffc-tool__icon{flex:0 0 auto;display:grid;place-items:center;width:3.25rem;height:3.25rem;border-radius:14px;font-size:1.75rem;line-height:1;background:var(--tint);box-shadow:inset 0 0 0 1px rgba(127,127,127,.15)}'
+			. '.ffc-tool__body{display:flex;flex-direction:column;gap:.35rem;min-width:0}'
+			. '.ffc-tool__badge{align-self:flex-start;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--c);padding:.2rem .55rem;border-radius:999px}'
+			. '.ffc-tool__name{font-size:1.125rem;font-weight:700;line-height:1.25}'
+			. '.ffc-tool__text{color:var(--wp--preset--color--muted,inherit);font-size:.95rem;line-height:1.45}'
+			. '.ffc-tool__cta{margin-top:.35rem;font-weight:700;font-size:.95rem;color:var(--c)}'
+			. '.ffc-tool__cta span{display:inline-block;transition:transform .18s ease}'
+			. '.ffc-tool__link:hover .ffc-tool__cta span{transform:translateX(4px)}'
+			. '.ffc-tool--hero .ffc-tool__link{padding:1.5rem}'
+			. '.ffc-tool--hero .ffc-tool__icon{width:4rem;height:4rem;font-size:2.25rem;border-radius:18px}'
+			. '.ffc-tool--hero .ffc-tool__name{font-size:1.375rem}'
+			. '.ffc-tool--hero .ffc-tool__cta{align-self:flex-start;color:#fff;background:var(--c);padding:.5rem 1rem;border-radius:999px}'
+			. '@media (prefers-reduced-motion:reduce){.ffc-tool__link,.ffc-tool__cta span{transition:none}.ffc-tool__link:hover{transform:none}}'
+			. '</style>';
 		return $output
-			. '<style>.ffc-tools-tiles{grid-template-columns:minmax(0,1fr)!important}@media (min-width:640px){.ffc-tools-tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important}}</style>'
-			. '<section class="ff-home-section" aria-labelledby="ffc-tools"><div class="ff-home-head"><div><h2 class="wp-block-heading" id="ffc-tools">Try a tool</h2><p class="ff-home-head__lede">Free calculators built on NASA data, and a quiz from our checked facts.</p></div></div>'
-			. '<ul class="ff-tiles ffc-tools-tiles">' . $tiles . '</ul></section>';
+			. $css
+			. '<section class="ff-home-section" aria-labelledby="ffc-tools"><div class="ff-home-head"><div><h2 class="wp-block-heading" id="ffc-tools">Try a tool</h2><p class="ff-home-head__lede">Free calculators built on NASA data, a daily challenge and a quiz, all from our checked facts.</p></div></div>'
+			. '<ul class="ffc-tools">' . $tiles . '</ul></section>';
 	},
 	10,
 	2
