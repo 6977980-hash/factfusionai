@@ -397,6 +397,8 @@ add_filter(
 			return $output;
 		}
 		$css = '<style>'
+			// The quiz sits in a two-column grid (.ff-home-duo) next to Fact of the Day: keep that pair together and put this section on its own full-width row below.
+			. '.ffc-tools-sec{grid-column:1/-1;order:9;margin-top:.5rem}'
 			. '.ffc-tools{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}'
 			. '@media (min-width:640px){.ffc-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.ffc-tool--hero{grid-column:1/-1}}'
 			. '@media (min-width:1000px){.ffc-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.ffc-tool--hero{grid-column:span 2}}'
@@ -422,7 +424,7 @@ add_filter(
 			. '</style>';
 		return $output
 			. $css
-			. '<section class="ff-home-section" aria-labelledby="ffc-tools"><div class="ff-home-head"><div><h2 class="wp-block-heading" id="ffc-tools">Try a tool</h2><p class="ff-home-head__lede">Free calculators built on NASA data, a daily challenge and a quiz, all from our checked facts.</p></div></div>'
+			. '<section class="ff-home-section ffc-tools-sec" aria-labelledby="ffc-tools"><div class="ff-home-head"><div><h2 class="wp-block-heading" id="ffc-tools">Try a tool</h2><p class="ff-home-head__lede">Free calculators built on NASA data, a daily challenge and a quiz, all from our checked facts.</p></div></div>'
 			. '<ul class="ffc-tools">' . $tiles . '</ul></section>';
 	},
 	10,
