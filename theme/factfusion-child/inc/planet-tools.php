@@ -168,7 +168,7 @@ function ffc_planet_age_more() {
 		. '<p>No birthday handy? Here are ready-made answers for some common Earth ages, in planet years.</p>'
 		. '<table class="ffc-calc__table"><thead><tr><th>Earth age</th>' . $heads . '</tr></thead><tbody>' . $arows . '</tbody></table>'
 		. '<h2>A day is not a year</h2>'
-		. '<p>A year is one trip around the Sun. A day is one turn from sunrise to sunrise, and the two do not have to match the way they do on Earth. NASA gives Jupiter the shortest day, 9.9 hours, and Mars a day of 24.7 hours, very close to ours. On Mercury one sunrise-to-sunrise day lasts about 4,223 hours, or 176 Earth days, which is two Mercury years. Venus spins once every 243 Earth days, longer than its 224.7-day year, but because it also moves along its orbit, its sunrise-to-sunrise day lasts about 117 Earth days.</p>';
+		. '<p>A year is one trip around the Sun. A day is one turn from sunrise to sunrise, and the two do not have to match the way they do on Earth. NASA gives Jupiter the shortest day, 9.9 hours, and Mars a day of 24.7 hours, very close to ours. On Mercury one sunrise-to-sunrise day lasts about 4,223 hours, or 176 Earth days, which is two Mercury years. Venus takes 243 Earth days to spin once, longer than its 224.7-day year, which is why a day on Venus is said to be longer than its year. Venus spins backward, so if you measure from one sunrise to the next instead of one full spin, the gap is shorter, about 117 Earth days.</p>';
 }
 
 /** Extra sections for the weight page. */
