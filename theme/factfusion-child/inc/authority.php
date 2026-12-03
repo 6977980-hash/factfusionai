@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const FFC_AUTH_PAGES_VERSION = '3'; // 2: planet calculators (inc/planet-tools.php). 3: space travel time (inc/space-travel.php).
+const FFC_AUTH_PAGES_VERSION = '4'; // 2: planet calculators (inc/planet-tools.php). 3: space travel time (inc/space-travel.php). 4: daily challenge (inc/daily-challenge.php).
 const FFC_AUTH_META          = '_ffc_authority';
 const FFC_DATASET_DIR        = 'factfusion-data';
 const FFC_DATASET_FILE       = 'factfusion-verified-facts';
@@ -66,6 +66,12 @@ function ffc_auth_pages() {
 			'meta_title'  => 'How Long to Get to the Moon, Mars or the Sun? Travel Time Calculator',
 			'description' => 'How long would it take to drive, fly or travel at light speed to the Moon, Mars or the Sun? Compare travel times using NASA distances and speeds.',
 			'shortcode'   => 'ffc_space_travel',
+		),
+		'daily-myth-or-fact'      => array(
+			'title'       => 'Daily Myth or Fact Challenge',
+			'meta_title'  => 'Daily Myth or Fact Challenge: 5 Statements a Day',
+			'description' => 'Five statements a day: is each one a fact or a myth? Every answer comes with the verified fact and its source. Share your score and keep your streak.',
+			'shortcode'   => 'ffc_daily',
 		),
 	);
 }
@@ -1020,7 +1026,7 @@ add_filter(
 			return $output;
 		}
 		$links = array();
-		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'age-on-other-planets' => 'Age on other planets', 'weight-on-other-planets' => 'Weight on other planets', 'space-travel-time' => 'Space travel time', 'changelog' => 'Change log' ) as $slug => $label ) {
+		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'age-on-other-planets' => 'Age on other planets', 'weight-on-other-planets' => 'Weight on other planets', 'space-travel-time' => 'Space travel time', 'daily-myth-or-fact' => 'Daily myth or fact', 'changelog' => 'Change log' ) as $slug => $label ) {
 			$url = ffc_auth_url( $slug );
 			if ( $url ) {
 				$links[] = '<li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
