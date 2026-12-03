@@ -81,10 +81,10 @@ function ffc_planet_name_field() {
 function ffc_planet_share_script() {
 	?>
 <script>
-window.ffcShare = function (root, text) {
+window.ffcShare = function (root, text, link) {
 	var box = root.querySelector('[data-share]');
 	if (!box) { return; }
-	var url = location.origin + location.pathname;
+	var url = link || location.origin + location.pathname;
 	var full = text + ' ' + url;
 	box.querySelector('[data-share-text]').textContent = text;
 	box.querySelector('[data-share-wa]').href = 'https://wa.me/?text=' + encodeURIComponent(full);
