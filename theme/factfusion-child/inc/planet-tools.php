@@ -117,7 +117,9 @@ function ffc_planet_age_script() {
 	function update() {
 		if (!input.value) { return; }
 		var born = new Date(input.value + 'T00:00:00');
-		var days = Math.floor((Date.now() - born.getTime()) / DAY);
+		var now = new Date();
+		var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		var days = Math.round((today.getTime() - born.getTime()) / DAY);
 		if (!(days >= 0)) { return; }
 		summary.textContent = 'You have lived ' + fmt(days, 0) + ' days on Earth.';
 		col3.textContent = 'Next birthday there';
@@ -125,9 +127,18 @@ function ffc_planet_age_script() {
 			var orbit = parseFloat(td.getAttribute('data-age'));
 			var age = days / orbit;
 			td.textContent = fmt(age, age < 10 ? 2 : 1);
-			var left = Math.ceil(orbit - (days % orbit));
-			var when = new Date(Date.now() + left * DAY);
-			td.nextElementSibling.textContent = 'in ' + fmt(left, 0) + ' days (' + when.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) + ')';
+			var when, left;
+			if (orbit === 365.25) {
+				/* Earth: use the calendar date, not 365.25-day steps. */
+				when = new Date(today.getFullYear(), born.getMonth(), born.getDate());
+				if (when.getTime() < today.getTime()) { when = new Date(today.getFullYear() + 1, born.getMonth(), born.getDate()); }
+				left = Math.round((when.getTime() - today.getTime()) / DAY);
+			} else {
+				left = Math.ceil(orbit - (days % orbit));
+				when = new Date(today.getTime() + left * DAY);
+			}
+			var label = left === 0 ? 'today' : 'in ' + fmt(left, 0) + (left === 1 ? ' day' : ' days');
+			td.nextElementSibling.textContent = label + ' (' + when.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) + ')';
 		});
 	}
 	input.addEventListener('change', update);
