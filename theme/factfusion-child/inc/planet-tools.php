@@ -113,6 +113,10 @@ function ffc_planet_footer( $other_slug, $other_label ) {
 	if ( $other ) {
 		$links[] = '<a href="' . esc_url( $other ) . '">' . esc_html( $other_label ) . '</a>';
 	}
+	$travel = function_exists( 'ffc_auth_url' ) ? ffc_auth_url( 'space-travel-time' ) : '';
+	if ( $travel ) {
+		$links[] = '<a href="' . esc_url( $travel ) . '">Space travel time</a>';
+	}
 	foreach ( array( 'facts-about-venus' => 'Facts about Venus', 'mars-moons-phobos-and-deimos' => 'Mars moons', 'facts/space' => 'Space facts' ) as $path => $label ) {
 		$links[] = '<a href="' . esc_url( home_url( '/' . $path . '/' ) ) . '">' . esc_html( $label ) . '</a>';
 	}
@@ -369,6 +373,7 @@ add_filter(
 		$tools = array(
 			'age-on-other-planets'    => array( 'Age on other planets', 'How old would you be on Mars or Mercury?' ),
 			'weight-on-other-planets' => array( 'Weight on other planets', 'What would a scale read on the Moon or Jupiter?' ),
+			'space-travel-time'       => array( 'Space travel time', 'How long to drive, fly or beam to the Moon or Mars?' ),
 			'quiz'                    => array( 'Fact quiz', 'Guess the number. Every answer comes from a sourced fact.' ),
 		);
 		$tiles = '';
@@ -382,7 +387,7 @@ add_filter(
 			return $output;
 		}
 		return $output
-			. '<style>.ffc-tools-tiles{grid-template-columns:minmax(0,1fr)!important}@media (min-width:640px){.ffc-tools-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}}</style>'
+			. '<style>.ffc-tools-tiles{grid-template-columns:minmax(0,1fr)!important}@media (min-width:640px){.ffc-tools-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media (min-width:1000px){.ffc-tools-tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}</style>'
 			. '<section class="ff-home-section" aria-labelledby="ffc-tools"><div class="ff-home-head"><div><h2 class="wp-block-heading" id="ffc-tools">Try a tool</h2><p class="ff-home-head__lede">Free calculators built on NASA data, and a quiz from our checked facts.</p></div></div>'
 			. '<ul class="ff-tiles ffc-tools-tiles">' . $tiles . '</ul></section>';
 	},

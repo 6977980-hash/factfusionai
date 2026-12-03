@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const FFC_AUTH_PAGES_VERSION = '2'; // 2: planet calculators (inc/planet-tools.php).
+const FFC_AUTH_PAGES_VERSION = '3'; // 2: planet calculators (inc/planet-tools.php). 3: space travel time (inc/space-travel.php).
 const FFC_AUTH_META          = '_ffc_authority';
 const FFC_DATASET_DIR        = 'factfusion-data';
 const FFC_DATASET_FILE       = 'factfusion-verified-facts';
@@ -60,6 +60,12 @@ function ffc_auth_pages() {
 			'meta_title'  => 'Weight on Other Planets Calculator (NASA Gravity Data)',
 			'description' => 'What would you weigh on the Moon, Mars or Jupiter? Enter your weight in kg or lb and see it on every planet, using NASA surface gravity values.',
 			'shortcode'   => 'ffc_planet_weight',
+		),
+		'space-travel-time'       => array(
+			'title'       => 'Space Travel Time Calculator',
+			'meta_title'  => 'How Long to Get to the Moon, Mars or the Sun? Travel Time Calculator',
+			'description' => 'How long would it take to drive, fly or travel at light speed to the Moon, Mars or the Sun? Compare travel times using NASA distances and speeds.',
+			'shortcode'   => 'ffc_space_travel',
 		),
 	);
 }
@@ -1014,7 +1020,7 @@ add_filter(
 			return $output;
 		}
 		$links = array();
-		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'age-on-other-planets' => 'Age on other planets', 'weight-on-other-planets' => 'Weight on other planets', 'changelog' => 'Change log' ) as $slug => $label ) {
+		foreach ( array( 'open-data' => 'Open dataset', 'facts-api' => 'Facts API', 'quiz' => 'Fact quiz', 'age-on-other-planets' => 'Age on other planets', 'weight-on-other-planets' => 'Weight on other planets', 'space-travel-time' => 'Space travel time', 'changelog' => 'Change log' ) as $slug => $label ) {
 			$url = ffc_auth_url( $slug );
 			if ( $url ) {
 				$links[] = '<li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
