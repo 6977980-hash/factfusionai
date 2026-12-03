@@ -370,13 +370,24 @@ add_filter(
 		if ( 'factfusion_home_quiz' !== $tag || ! is_string( $output ) || ! function_exists( 'ffc_auth_url' ) ) {
 			return $output;
 		}
-		// slug => name, line, button, emoji, accent colour.
+		// Simple line icons in the site's primary colour (same style as the subject tiles).
+		$svg   = static function ( $paths ) {
+			return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths . '</svg>';
+		};
+		$icons = array(
+			'daily'  => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+			'age'    => '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
+			'weight' => '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+			'travel' => '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+			'quiz'   => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+		);
+		// slug => name, line, button, icon.
 		$tools = array(
-			'daily-myth-or-fact'      => array( 'Daily myth or fact', 'Five new statements every day. Beat your friends and keep your streak going.', 'Play now', '🧠', '#7c3aed' ),
-			'age-on-other-planets'    => array( 'Age on other planets', 'How old would you be on Mars or Mercury?', 'Find my age', '🪐', '#2563eb' ),
-			'weight-on-other-planets' => array( 'Weight on other planets', 'What would a scale read on the Moon or Jupiter?', 'Check my weight', '⚖️', '#0d9488' ),
-			'space-travel-time'       => array( 'Space travel time', 'How long to drive, fly or beam to the Moon or Mars?', 'Plan a trip', '🚀', '#ea580c' ),
-			'quiz'                    => array( 'Fact quiz', 'Guess the number. Every answer comes from a sourced fact.', 'Start the quiz', '🎯', '#db2777' ),
+			'daily-myth-or-fact'      => array( 'Daily myth or fact', 'Five new statements every day. Beat your friends and keep your streak going.', 'Play now', 'daily' ),
+			'age-on-other-planets'    => array( 'Age on other planets', 'How old would you be on Mars or Mercury?', 'Find my age', 'age' ),
+			'weight-on-other-planets' => array( 'Weight on other planets', 'What would a scale read on the Moon or Jupiter?', 'Check my weight', 'weight' ),
+			'space-travel-time'       => array( 'Space travel time', 'How long to drive, fly or beam to the Moon or Mars?', 'Plan a trip', 'travel' ),
+			'quiz'                    => array( 'Fact quiz', 'Guess the number. Every answer comes from a sourced fact.', 'Start the quiz', 'quiz' ),
 		);
 		$tiles = '';
 		$first = true;
@@ -385,8 +396,8 @@ add_filter(
 			if ( ! $url ) {
 				continue;
 			}
-			$tiles .= '<li class="ffc-tool' . ( $first ? ' ffc-tool--hero' : '' ) . '" style="--c:' . esc_attr( $t[4] ) . '"><a class="ffc-tool__link" href="' . esc_url( $url ) . '">'
-				. '<span class="ffc-tool__icon" aria-hidden="true">' . $t[3] . '</span>'
+			$tiles .= '<li class="ffc-tool' . ( $first ? ' ffc-tool--hero' : '' ) . '"><a class="ffc-tool__link" href="' . esc_url( $url ) . '">'
+				. '<span class="ffc-tool__icon">' . $svg( $icons[ $t[3] ] ) . '</span>'
 				. '<span class="ffc-tool__body">' . ( $first ? '<span class="ffc-tool__badge">New every day</span>' : '' )
 				. '<span class="ffc-tool__name">' . esc_html( $t[0] ) . '</span>'
 				. '<span class="ffc-tool__text">' . esc_html( $t[1] ) . '</span>'
@@ -396,30 +407,30 @@ add_filter(
 		if ( '' === $tiles ) {
 			return $output;
 		}
+		// Same look as the site's subject tiles (.ff-tile): theme colours, 18px radius, border, lift on hover.
 		$css = '<style>'
 			// The quiz sits in a two-column grid (.ff-home-duo) next to Fact of the Day: keep that pair together and put this section on its own full-width row below.
 			. '.ffc-tools-sec{grid-column:1/-1;order:9;margin-top:.5rem}'
-			. '.ffc-tools{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}'
+			. '.ffc-tools{list-style:none;margin:0;padding:0;display:grid;gap:.875rem;grid-template-columns:minmax(0,1fr)}'
 			. '@media (min-width:640px){.ffc-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.ffc-tool--hero{grid-column:1/-1}}'
 			. '@media (min-width:1000px){.ffc-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.ffc-tool--hero{grid-column:span 2}}'
-			. '.ffc-tool{--tint:rgba(127,127,127,.08);margin:0}'
-			. '@supports (background:color-mix(in srgb,red 10%,white)){.ffc-tool{--tint:color-mix(in srgb,var(--c) 10%,transparent)}}'
-			. '.ffc-tool__link{position:relative;display:flex;gap:1rem;align-items:flex-start;height:100%;box-sizing:border-box;padding:1.25rem 1.25rem 1.15rem;border:1px solid var(--wp--preset--color--border,rgba(127,127,127,.3));border-radius:18px;background:linear-gradient(135deg,var(--tint),transparent 70%),var(--wp--preset--color--bg,#fff);color:var(--wp--preset--color--text,inherit);text-decoration:none;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}'
-			. '.ffc-tool__link::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c)}'
-			. '.ffc-tool__link:hover,.ffc-tool__link:focus-visible{transform:translateY(-4px);border-color:var(--c);box-shadow:0 14px 30px rgba(11,18,32,.14);color:var(--wp--preset--color--text,inherit)}'
-			. '.ffc-tool__link:focus-visible{outline:3px solid var(--c);outline-offset:2px}'
-			. '.ffc-tool__icon{flex:0 0 auto;display:grid;place-items:center;width:3.25rem;height:3.25rem;border-radius:14px;font-size:1.75rem;line-height:1;background:var(--tint);box-shadow:inset 0 0 0 1px rgba(127,127,127,.15)}'
-			. '.ffc-tool__body{display:flex;flex-direction:column;gap:.35rem;min-width:0}'
-			. '.ffc-tool__badge{align-self:flex-start;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--c);padding:.2rem .55rem;border-radius:999px}'
-			. '.ffc-tool__name{font-size:1.125rem;font-weight:700;line-height:1.25}'
-			. '.ffc-tool__text{color:var(--wp--preset--color--muted,inherit);font-size:.95rem;line-height:1.45}'
-			. '.ffc-tool__cta{margin-top:.35rem;font-weight:700;font-size:.95rem;color:var(--c)}'
-			. '.ffc-tool__cta span{display:inline-block;transition:transform .18s ease}'
-			. '.ffc-tool__link:hover .ffc-tool__cta span{transform:translateX(4px)}'
-			. '.ffc-tool--hero .ffc-tool__link{padding:1.5rem}'
-			. '.ffc-tool--hero .ffc-tool__icon{width:4rem;height:4rem;font-size:2.25rem;border-radius:18px}'
-			. '.ffc-tool--hero .ffc-tool__name{font-size:1.375rem}'
-			. '.ffc-tool--hero .ffc-tool__cta{align-self:flex-start;color:#fff;background:var(--c);padding:.5rem 1rem;border-radius:999px}'
+			. '.ffc-tool{margin:0}'
+			. '.ffc-tool__link{display:flex;gap:1rem;align-items:flex-start;height:100%;box-sizing:border-box;padding:1.125rem 1.25rem;border:1px solid var(--wp--preset--color--border);border-radius:18px;background:var(--wp--preset--color--bg);color:var(--wp--preset--color--text);text-decoration:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}'
+			. '.ffc-tool__link:hover,.ffc-tool__link:focus-visible{border-color:var(--wp--preset--color--primary);box-shadow:0 12px 28px rgba(11,18,32,.1);color:var(--wp--preset--color--text);transform:translateY(-3px)}'
+			. '.ffc-tool__link:focus-visible{outline:2px solid var(--wp--preset--color--primary);outline-offset:2px}'
+			. '.ffc-tool__icon{flex:0 0 auto;display:grid;place-items:center;width:3rem;height:3rem;border-radius:14px;background:var(--wp--preset--color--soft);color:var(--wp--preset--color--primary)}'
+			. '.ffc-tool__body{display:flex;flex-direction:column;gap:.3rem;min-width:0}'
+			. '.ffc-tool__badge{align-self:flex-start;font-size:var(--wp--preset--font-size--small,.8rem);font-weight:600;color:var(--wp--preset--color--primary);border:1px solid var(--wp--preset--color--primary);padding:.05rem .55rem;border-radius:999px}'
+			. '.ffc-tool__name{font-size:1.0625rem;font-weight:700;line-height:1.25}'
+			. '.ffc-tool__text{color:var(--wp--preset--color--muted);font-size:var(--wp--preset--font-size--small,.95rem);line-height:1.45}'
+			. '.ffc-tool__cta{margin-top:.3rem;font-weight:600;font-size:.95rem;color:var(--wp--preset--color--primary)}'
+			. '.ffc-tool__cta span{display:inline-block;transition:transform .15s ease}'
+			. '.ffc-tool__link:hover .ffc-tool__cta span{transform:translateX(3px)}'
+			. '.ffc-tool--hero .ffc-tool__link{padding:1.375rem 1.5rem}'
+			. '.ffc-tool--hero .ffc-tool__icon{width:3.5rem;height:3.5rem}'
+			. '.ffc-tool--hero .ffc-tool__name{font-size:1.25rem}'
+			. '.ffc-tool--hero .ffc-tool__cta{align-self:flex-start;color:var(--wp--preset--color--on-primary,#fff);background:var(--wp--preset--color--primary);padding:.45rem 1rem;border-radius:999px}'
+			. '.ffc-tool--hero .ffc-tool__link:hover .ffc-tool__cta{background:var(--wp--preset--color--primary-dark,var(--wp--preset--color--primary))}'
 			. '@media (prefers-reduced-motion:reduce){.ffc-tool__link,.ffc-tool__cta span{transition:none}.ffc-tool__link:hover{transform:none}}'
 			. '</style>';
 		return $output
