@@ -329,3 +329,86 @@ function ffc_index_page() {
 	</div>
 	<?php
 }
+
+/* -------------------------------------------------------------------------
+ * Noindex batch 1 (Ali's choice, 4 Dec 2026): 114 existing facts that fail the rule on
+ * source or filler and have zero impressions in Google and Bing. Applied once; only the
+ * index flag changes. Each fact is recorded as a manual choice, so it shows "set by hand"
+ * on the Index rules page and can be put back one by one, or all at once with "Undo batch 1".
+ * ---------------------------------------------------------------------- */
+
+const FFC_INDEX_BATCH1 = 'ffc_index_batch1';
+
+/** Ids of the published facts in batch 1. */
+function ffc_index_batch1_ids() {
+	global $wpdb;
+	$slugs = (array) require __DIR__ . '/../data/noindex-batch-1.php';
+	if ( ! $slugs || ! class_exists( 'FactFusion_DB' ) ) {
+		return array();
+	}
+	$marks = implode( ',', array_fill( 0, count( $slugs ), '%s' ) );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE status = 'published' AND slug IN ($marks)", array_merge( array( FactFusion_DB::table( 'facts' ) ), $slugs ) ) ) );
+}
+
+/** Sets the batch 1 facts to Noindex (1 = apply) or back to Indexed (0 = undo). */
+function ffc_index_batch1_set( $index ) {
+	global $wpdb;
+	$ids       = ffc_index_batch1_ids();
+	$overrides = ffc_index_overrides();
+	foreach ( $ids as $id ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->update( FactFusion_DB::table( 'facts' ), array( 'is_indexable' => $index ), array( 'id' => $id ) );
+		$overrides[ $id ] = array(
+			'index' => $index,
+			'by'    => get_current_user_id(),
+			'at'    => gmdate( 'Y-m-d H:i' ),
+			'batch' => 1,
+		);
+	}
+	update_option( FFC_INDEX_OVERRIDES, $overrides, false );
+	do_action( 'factfusion_facts_changed' );
+	return count( $ids );
+}
+
+add_action(
+	'init',
+	static function () {
+		if ( get_option( FFC_INDEX_BATCH1 ) || ! class_exists( 'FactFusion_DB' ) ) {
+			return;
+		}
+		update_option( FFC_INDEX_BATCH1, array( 'applied' => gmdate( 'Y-m-d H:i' ), 'count' => 0 ), false ); // Saved first: runs once.
+		$count = ffc_index_batch1_set( 0 );
+		update_option( FFC_INDEX_BATCH1, array( 'applied' => gmdate( 'Y-m-d H:i' ), 'count' => $count ), false );
+	},
+	30
+);
+
+add_action(
+	'admin_post_ffc_index_batch1_undo',
+	static function () {
+		if ( ! current_user_can( factfusion_capability() ) ) {
+			wp_die( 'Not allowed' );
+		}
+		check_admin_referer( 'ffc_index_batch1_undo' );
+		ffc_index_batch1_set( 1 );
+		update_option( FFC_INDEX_BATCH1, array( 'undone' => gmdate( 'Y-m-d H:i' ) ) + (array) get_option( FFC_INDEX_BATCH1, array() ), false );
+		wp_safe_redirect( admin_url( 'admin.php?page=ffc-index&view=noindex' ) );
+		exit;
+	}
+);
+
+add_action(
+	'admin_notices',
+	static function () {
+		$batch = (array) get_option( FFC_INDEX_BATCH1, array() );
+		if ( 'ffc-index' !== sanitize_key( $_GET['page'] ?? '' ) /* phpcs:ignore WordPress.Security.NonceVerification */ || empty( $batch['applied'] ) || ! empty( $batch['undone'] ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info"><p>Batch 1: <?php echo (int) ( $batch['count'] ?? 0 ); ?> facts with no official source or filler text and zero impressions in Google and Bing were set to Noindex on <?php echo esc_html( $batch['applied'] ); ?> UTC. They are still on the site.</p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'ffc_index_batch1_undo' ); ?><input type="hidden" name="action" value="ffc_index_batch1_undo"><p><button class="button">Undo batch 1 (make them Indexed again)</button></p></form>
+		</div>
+		<?php
+	}
+);
