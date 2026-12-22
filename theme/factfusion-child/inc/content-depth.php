@@ -498,7 +498,7 @@ function ffc_depth_how_we_know( $fact ) {
 			sprintf( '<time datetime="%1$s">%2$s</time>', esc_attr( gmdate( 'Y-m-d', $stamp ) ), esc_html( wp_date( get_option( 'date_format' ), $stamp ) ) )
 		) . '</p>';
 	} else {
-		$html .= '<p class="ff-meta ff-ai-disclosure">' . esc_html__( 'This section was written with AI assistance from the quoted sources. An editor has not re-checked it yet; the quotes are copied word for word from the linked pages.', 'factfusion-ai' ) . '</p>';
+		$html .= '<p class="ff-meta ff-ai-disclosure">' . esc_html__( 'AI helped write this "How we know" section from the quoted sources. The editor checked the fact itself, but has not reviewed this section separately yet. The quotes are copied word for word from the linked pages.', 'factfusion-ai' ) . '</p>';
 	}
 	return $html . '</section>';
 }

@@ -216,7 +216,7 @@ final class FactFusion_Home {
 			esc_html( sprintf( __( 'Browse all %s facts', 'factfusion-ai' ), number_format_i18n( array_sum( $counts ) ) ) )
 		);
 		$html = '<section class="ff-home-section" aria-labelledby="ff-subjects">';
-		$html .= self::head( 'ff-subjects', __( 'Pick a subject', 'factfusion-ai' ), __( 'Every subject page starts with an introduction, the best facts to begin with and common questions answered.', 'factfusion-ai' ), $all );
+		$html .= self::head( 'ff-subjects', __( 'Pick a subject', 'factfusion-ai' ), __( 'Every subject page lists its facts with their sources. Most also have an introduction and answers to common questions.', 'factfusion-ai' ), $all );
 		return $html . '<ul class="ff-tiles">' . $tiles . '</ul></section>';
 	}
 
