@@ -1,19 +1,14 @@
 <?php
 /**
- * Index rule for fact pages: which published facts search engines may index.
+ * Index rule for fact pages: facts are Noindex by default (Ali's choice, 23 Dec 2026).
  *
- * A fact is indexed only when all three hold:
- * 1. At least one of its sources is an official site: a government, university or space agency
- *    domain, or a major science journal. Wikipedia or a magazine alone is not enough.
- * 2. It has a "How we know" section with at least one quote copied from a linked source.
- * 3. Its AI-written text (short answer, explanation, "How we know") has none of the generic
- *    filler phrases in ffc_index_filler_phrases().
- * Otherwise it is Noindex: kept out of the sitemap and search results, but still shown on the
- * site (category pages, quiz, daily challenge, related facts).
+ * The site should rank through its guides, so a published fact is kept out of search engines
+ * and the sitemap unless an editor sets it to Indexed by hand in FactFusion AI → Index rules.
+ * The facts in data/index-keep.php started out as such a choice because Bing shows them.
+ * Noindex facts still show on the site (category pages, quiz, daily challenge, related facts).
  *
- * The rule is applied when Today's 5 publishes a fact. Existing facts are only checked and
- * shown in FactFusion AI → Index rules; nothing already published is changed automatically.
- * An editor can set any fact to Indexed or Noindex there with one click (a manual override).
+ * The quality check below (official source, quoted "How we know", no filler text) no longer
+ * decides indexing; it is shown to the editor as a guide to how good a fact page is.
  * Fact text is never changed here.
  */
 
@@ -58,7 +53,7 @@ function ffc_index_is_official( $url ) {
 
 /**
  * Generic filler that AI text falls back on: a label => regular expression. A fact whose text
- * has any of these is not indexed. Add new ones here as they are found.
+ * has any of these fails the quality check. Add new ones here as they are found.
  */
 function ffc_index_filler_phrases() {
 	return (array) apply_filters(
@@ -120,7 +115,7 @@ function ffc_index_sources_for( $ids ) {
 }
 
 /**
- * What the rule says for one fact.
+ * What the quality check says for one fact.
  *
  * @param object     $fact    Fact row (with how_we_know and source_quotes when the columns exist).
  * @param array|null $sources Its source rows, or null to load them.
@@ -168,13 +163,10 @@ function ffc_index_overrides() {
 	return (array) get_option( FFC_INDEX_OVERRIDES, array() );
 }
 
-/** 1 or 0 for a fact being published: the editor's manual choice if any, else the rule. */
+/** 1 or 0 for a fact being published: the editor's manual choice if any, else Noindex. */
 function ffc_index_decide( $fact ) {
 	$override = ffc_index_overrides()[ (int) $fact->id ] ?? null;
-	if ( $override ) {
-		return (int) $override['index'];
-	}
-	return ffc_index_verdict( $fact )['index'] ? 1 : 0;
+	return $override ? (int) $override['index'] : 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -246,30 +238,17 @@ function ffc_index_report() {
 
 function ffc_index_page() {
 	$rows   = ffc_index_report();
-	$view   = sanitize_key( $_GET['view'] ?? 'change' ); // phpcs:ignore WordPress.Security.NonceVerification
+	$view   = sanitize_key( $_GET['view'] ?? 'indexed' ); // phpcs:ignore WordPress.Security.NonceVerification
 	$counts = array(
 		'all'     => count( $rows ),
 		'indexed' => 0,
-		'rule'    => 0,
-		'change'  => 0,
 		'noindex' => 0,
 	);
-	$why = array();
 	foreach ( $rows as $row ) {
-		$counts['indexed'] += $row['now'] ? 1 : 0;
-		$counts['noindex'] += $row['now'] ? 0 : 1;
-		$counts['rule']    += $row['rule'] ? 1 : 0;
-		if ( $row['now'] && ! $row['rule'] && ! $row['override'] ) {
-			++$counts['change'];
-			foreach ( $row['reasons'] as $reason ) {
-				$key         = preg_replace( '/\s*[(:].*$/', '', $reason );
-				$why[ $key ] = ( $why[ $key ] ?? 0 ) + 1;
-			}
-		}
+		++$counts[ $row['now'] ? 'indexed' : 'noindex' ];
 	}
-	arsort( $why );
 	$views = array(
-		'change'  => 'Indexed now, rule says Noindex',
+		'indexed' => 'Indexed now',
 		'noindex' => 'Noindex now',
 		'all'     => 'All published',
 	);
@@ -280,17 +259,13 @@ function ffc_index_page() {
 	?>
 	<div class="wrap">
 		<h1>Index rules</h1>
-		<p style="font-size:14px;max-width:820px">A fact is <strong>Indexed</strong> only when (1) one of its sources is an official site (government, university, space agency or science journal; Wikipedia alone does not count), (2) it has a "How we know" section with a quote from a linked source, and (3) its AI text has no generic filler phrases. Every fact still shows on the site, in category pages, the quiz and the daily challenge; Noindex only keeps it out of Google and the sitemap.</p>
-		<p style="font-size:14px;max-width:820px"><strong>Today's 5</strong> applies this rule automatically when it publishes. Facts already published are <strong>not changed</strong> by the rule: this page only shows what it would do. Use the buttons to set a fact by hand.</p>
+		<p style="font-size:14px;max-width:820px">Facts are <strong>Noindex by default</strong>: they show on the site, in category pages, the quiz and the daily challenge, but not in Google, Bing or the sitemap. The site ranks through its guides. Every new fact is published as Noindex, whichever way it is published.</p>
+		<p style="font-size:14px;max-width:820px">Only facts set to <strong>Indexed</strong> here with the button are open to search engines. This button is the only switch: the "Search engines" box on the fact edit screen does not override it. "Quality check" shows whether the page has an official source, a quoted "How we know" section and no filler text.</p>
 		<table class="widefat striped" style="max-width:820px;margin:12px 0">
 			<tbody>
 				<tr><td>Published facts</td><td><strong><?php echo (int) $counts['all']; ?></strong></td></tr>
 				<tr><td>Indexed now</td><td><strong><?php echo (int) $counts['indexed']; ?></strong></td></tr>
-				<tr><td>Would be indexed by the rule</td><td><strong><?php echo (int) $counts['rule']; ?></strong></td></tr>
-				<tr><td>Indexed now but the rule says Noindex (not changed)</td><td><strong><?php echo (int) $counts['change']; ?></strong></td></tr>
-				<?php foreach ( $why as $reason => $n ) : ?>
-					<tr><td style="padding-left:28px">… <?php echo esc_html( $reason ); ?></td><td><?php echo (int) $n; ?></td></tr>
-				<?php endforeach; ?>
+				<tr><td>Noindex now</td><td><strong><?php echo (int) $counts['noindex']; ?></strong></td></tr>
 			</tbody>
 		</table>
 		<ul class="subsubsub" style="float:none">
@@ -299,11 +274,11 @@ function ffc_index_page() {
 			<?php endforeach; ?>
 		</ul>
 		<table class="widefat striped" id="ffc-index-table">
-			<thead><tr><th>Fact</th><th>Now</th><th>Rule says</th><th>Why</th><th>Set by hand</th></tr></thead>
+			<thead><tr><th>Fact</th><th>Now</th><th>Quality check</th><th>Why</th><th>Set by hand</th></tr></thead>
 			<tbody>
 			<?php
 			foreach ( $rows as $row ) :
-				if ( ( 'change' === $view && ! ( $row['now'] && ! $row['rule'] && ! $row['override'] ) ) || ( 'noindex' === $view && $row['now'] ) ) {
+				if ( ( 'indexed' === $view && ! $row['now'] ) || ( 'noindex' === $view && $row['now'] ) ) {
 					continue;
 				}
 				$fact = $row['fact'];
@@ -311,7 +286,7 @@ function ffc_index_page() {
 				<tr>
 					<td><a href="<?php echo esc_url( FactFusion_Facts::url( $fact ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $fact->title ); ?></a><br><span style="color:#646970"><?php echo esc_html( $cats[ (int) $fact->category_id ] ?? '' ); ?></span></td>
 					<td><?php echo $row['now'] ? '<strong style="color:#00a32a">Indexed</strong>' : '<strong style="color:#b32d2e">Noindex</strong>'; ?><?php echo $row['override'] ? '<br><small>set by hand</small>' : ''; ?></td>
-					<td><?php echo $row['rule'] ? 'Index' : 'Noindex'; ?></td>
+					<td><?php echo $row['rule'] ? 'Pass' : 'Not met'; ?></td>
 					<td><?php echo esc_html( $row['reasons'] ? implode( '; ', $row['reasons'] ) : 'Meets all three' ); ?></td>
 					<td>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -408,6 +383,121 @@ add_action(
 		?>
 		<div class="notice notice-info"><p>Batch 1: <?php echo (int) ( $batch['count'] ?? 0 ); ?> facts with no official source or filler text and zero impressions in Google and Bing were set to Noindex on <?php echo esc_html( $batch['applied'] ); ?> UTC. They are still on the site.</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'ffc_index_batch1_undo' ); ?><input type="hidden" name="action" value="ffc_index_batch1_undo"><p><button class="button">Undo batch 1 (make them Indexed again)</button></p></form>
+		</div>
+		<?php
+	}
+);
+
+/* -------------------------------------------------------------------------
+ * Noindex by default (Ali's choice, 23 Dec 2026). On the first run the facts in
+ * data/index-keep.php are recorded as Indexed by hand and every other published fact is set to
+ * Noindex. After that the same sweep runs whenever facts change, so a fact published in any
+ * way stays out of search engines. Only the index flag changes.
+ * ---------------------------------------------------------------------- */
+
+const FFC_INDEX_DEFAULT_OFF = 'ffc_index_default_off';
+
+/** Sets every published fact without a manual "Indexed" choice to Noindex. Returns their ids. */
+function ffc_index_sweep() {
+	global $wpdb;
+	$table = FactFusion_DB::table( 'facts' );
+	$allow = array_keys( array_filter( ffc_index_overrides(), static fn( $choice ) => ! empty( $choice['index'] ) ) );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$open = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE status = %s AND is_indexable = %d', $table, 'published', 1 ) ) );
+	$ids  = array_values( array_diff( $open, array_map( 'intval', $allow ) ) );
+	foreach ( $ids as $id ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->update( $table, array( 'is_indexable' => 0 ), array( 'id' => $id ) );
+	}
+	return $ids;
+}
+
+// Before the caches and the sitemap are refreshed (priority 10).
+add_action(
+	'factfusion_facts_changed',
+	static function () {
+		$state = (array) get_option( FFC_INDEX_DEFAULT_OFF, array() );
+		if ( ! empty( $state['applied'] ) ) {
+			ffc_index_sweep();
+		}
+	},
+	1
+);
+
+add_action(
+	'init',
+	static function () {
+		if ( ! class_exists( 'FactFusion_DB' ) || ! class_exists( 'FactFusion_Facts' ) || get_option( FFC_INDEX_DEFAULT_OFF ) ) {
+			return;
+		}
+		$overrides = ffc_index_overrides();
+		$keep      = 0;
+		foreach ( (array) require __DIR__ . '/../data/index-keep.php' as $slug ) {
+			$fact = FactFusion_Facts::get_by_slug( $slug );
+			if ( ! $fact || 'published' !== $fact->status ) {
+				continue;
+			}
+			++$keep;
+			if ( ! isset( $overrides[ (int) $fact->id ] ) ) {
+				$overrides[ (int) $fact->id ] = array(
+					'index' => 1,
+					'by'    => 0,
+					'at'    => gmdate( 'Y-m-d H:i' ),
+					'batch' => 2,
+				);
+			}
+		}
+		// add_option fails when another request got here first, so this runs once.
+		if ( ! $keep || ! add_option( FFC_INDEX_DEFAULT_OFF, array( 'started' => gmdate( 'Y-m-d H:i' ) ), '', false ) ) {
+			return;
+		}
+		update_option( FFC_INDEX_OVERRIDES, $overrides, false );
+		// The ids are kept so the switch can be undone.
+		$ids = ffc_index_sweep();
+		update_option( FFC_INDEX_DEFAULT_OFF, array( 'applied' => gmdate( 'Y-m-d H:i' ), 'kept' => $keep, 'ids' => $ids ), false );
+		do_action( 'factfusion_facts_changed' );
+	},
+	31
+);
+
+add_action(
+	'admin_post_ffc_index_default_undo',
+	static function () {
+		if ( ! current_user_can( factfusion_capability() ) ) {
+			wp_die( 'Not allowed' );
+		}
+		check_admin_referer( 'ffc_index_default_undo' );
+		global $wpdb;
+		$state     = (array) get_option( FFC_INDEX_DEFAULT_OFF, array() );
+		$overrides = ffc_index_overrides();
+		foreach ( (array) ( $state['ids'] ?? array() ) as $id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( FactFusion_DB::table( 'facts' ), array( 'is_indexable' => 1 ), array( 'id' => (int) $id ) );
+			$overrides[ (int) $id ] = array(
+				'index' => 1,
+				'by'    => get_current_user_id(),
+				'at'    => gmdate( 'Y-m-d H:i' ),
+			);
+		}
+		update_option( FFC_INDEX_OVERRIDES, $overrides, false );
+		$state['undone'] = gmdate( 'Y-m-d H:i' );
+		update_option( FFC_INDEX_DEFAULT_OFF, $state, false );
+		do_action( 'factfusion_facts_changed' );
+		wp_safe_redirect( admin_url( 'admin.php?page=ffc-index' ) );
+		exit;
+	}
+);
+
+add_action(
+	'admin_notices',
+	static function () {
+		$state = (array) get_option( FFC_INDEX_DEFAULT_OFF, array() );
+		if ( 'ffc-index' !== sanitize_key( $_GET['page'] ?? '' ) /* phpcs:ignore WordPress.Security.NonceVerification */ || empty( $state['applied'] ) || ! empty( $state['undone'] ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info"><p>Batch 2: <?php echo count( (array) $state['ids'] ); ?> older facts were set to Noindex on <?php echo esc_html( $state['applied'] ); ?> UTC. <?php echo (int) $state['kept']; ?> facts with Bing impressions stayed Indexed.</p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'ffc_index_default_undo' ); ?><input type="hidden" name="action" value="ffc_index_default_undo"><p><button class="button">Undo batch 2 (make them Indexed again; new facts stay Noindex)</button></p></form>
 		</div>
 		<?php
 	}
