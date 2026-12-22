@@ -110,7 +110,7 @@ function ffc_today_pick_ids() {
 	// phpcs:enable
 	$ids = array_map( 'intval', $ids );
 	if ( function_exists( 'ffc_index_sources_for' ) ) {
-		// Facts with an official source first: only those can be indexed (inc/index-rules.php).
+		// Facts with an official source first: they make the better pages (inc/index-rules.php).
 		$official = array();
 		foreach ( ffc_index_sources_for( $ids ) as $id => $sources ) {
 			$official[ $id ] = 0;
@@ -307,9 +307,8 @@ function ffc_today_run_job( $job, &$state ) {
 			$state['notes'][] = '"' . $fact->title . '" was not published: today\'s limit of ' . FFC_TODAY_DAILY_CAP . ' facts is reached. It stays here for tomorrow.';
 			return;
 		}
-		// Index rule (inc/index-rules.php): only facts with an official source, a quoted
-		// "How we know" and no filler text go to search engines. The rest stay on the site.
-		$index  = function_exists( 'ffc_index_decide' ) ? ffc_index_decide( $fact ) : 1;
+		// Facts are Noindex by default (inc/index-rules.php): on the site, not in search engines.
+		$index  = function_exists( 'ffc_index_decide' ) ? ffc_index_decide( $fact ) : 0;
 		$result = ffc_today_update(
 			$fact,
 			$changes + array(
@@ -326,9 +325,6 @@ function ffc_today_run_job( $job, &$state ) {
 		} else {
 			$state['ids'] = array_values( array_diff( $state['ids'], array( (int) $fact->id ) ) );
 			update_option( 'ffc_today_published_' . wp_date( 'Ymd' ), ffc_today_published_today() + 1, false );
-			if ( ! $index ) {
-				$state['notes'][] = '"' . $fact->title . '" was published as Noindex (on the site, not in Google): ' . implode( '; ', ffc_index_verdict( $fact )['reasons'] ) . '. Change it in FactFusion AI → Index rules.';
-			}
 		}
 	}
 }
@@ -488,9 +484,9 @@ function ffc_today_page() {
 					<?php if ( function_exists( 'ffc_index_verdict' ) && '' !== trim( (string) $fact->short_answer ) ) : ?>
 						<?php $ffc_verdict = ffc_index_verdict( $fact ); ?>
 						<?php if ( $ffc_verdict['index'] ) : ?>
-							<p style="color:#00a32a"><strong>Google: Indexed.</strong> Official source, quoted "How we know", no filler.</p>
+							<p style="color:#00a32a"><strong>Quality check: passed.</strong> Official source, quoted "How we know", no filler. Published as Noindex, like every fact.</p>
 						<?php else : ?>
-							<p style="color:#b32d2e"><strong>Google: Noindex</strong> (still shown on the site): <?php echo esc_html( implode( '; ', $ffc_verdict['reasons'] ) ); ?>. "Retry AI" can fix filler text.</p>
+							<p style="color:#b32d2e"><strong>Quality check:</strong> <?php echo esc_html( implode( '; ', $ffc_verdict['reasons'] ) ); ?>. "Retry AI" can fix filler text.</p>
 						<?php endif; ?>
 						<?php if ( '' !== trim( (string) ( $fact->how_we_know ?? '' ) ) ) : ?>
 							<p style="background:#f6f7f7;padding:6px 10px"><strong>How we know:</strong> <?php echo esc_html( $fact->how_we_know ); ?></p>

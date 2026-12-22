@@ -304,14 +304,22 @@ function ffc_indexable_facts() {
 	return $wpdb->get_results( $wpdb->prepare( "SELECT id, slug, category_id, author_id, {$modified} AS modified FROM %i WHERE status = %s AND verification_status = %s AND is_indexable = %d ORDER BY fact_number ASC", FactFusion_DB::table( 'facts' ), 'published', 'verified', 1 ) );
 }
 
+/** Category id => when its published facts last changed. Counts Noindex facts: category pages list them too. */
+function ffc_category_dates() {
+	global $wpdb;
+	$modified = FFC_SEO2_DB_VERSION === get_option( 'ffc_seo2_db' ) ? 'COALESCE(date_modified, date_updated)' : 'date_updated';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT category_id, MAX({$modified}) AS modified FROM %i WHERE status = %s AND verification_status = %s GROUP BY category_id", FactFusion_DB::table( 'facts' ), 'published', 'verified' ) );
+	return array_map( 'strval', array_column( $rows, 'modified', 'category_id' ) );
+}
+
 function ffc_sitemap_urls() {
 	$facts     = ffc_indexable_facts();
 	$latest    = '';
-	$by_cat    = array();
+	$by_cat    = ffc_category_dates();
 	$by_author = array();
 	foreach ( $facts as $fact ) {
 		$latest = max( $latest, (string) $fact->modified );
-		$by_cat[ (int) $fact->category_id ]  = max( $by_cat[ (int) $fact->category_id ] ?? '', (string) $fact->modified );
 		$by_author[ (int) $fact->author_id ] = max( $by_author[ (int) $fact->author_id ] ?? '', (string) $fact->modified );
 	}
 	$stamp = '' !== $latest ? ffc_iso( $latest ) : gmdate( 'Y-m-d\TH:i:s+00:00' );
