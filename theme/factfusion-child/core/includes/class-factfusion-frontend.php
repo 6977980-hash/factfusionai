@@ -129,6 +129,14 @@ final class FactFusion_Frontend {
 			/* translators: %s: person's name. */
 			$html .= sprintf( '<p><a href="%1$s" rel="me noopener">%2$s</a></p>', esc_url( $linkedin ), esc_html( sprintf( __( '%s on LinkedIn', 'factfusion-ai' ), $profile->display_name ) ) );
 		}
+		$links = array();
+		foreach ( array( 'how-we-verify-facts' => __( 'How we verify facts', 'factfusion-ai' ), 'contact' => __( 'Report a mistake', 'factfusion-ai' ) ) as $slug => $label ) {
+			$url = FactFusion_Pages::url( $slug );
+			if ( $url ) {
+				$links[] = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( $label ) );
+			}
+		}
+		$html .= $links ? '<p>' . implode( ' <span aria-hidden="true">·</span> ', $links ) . '</p>' : '';
 		$html .= '</div>';
 
 		$html .= '<h2 class="wp-block-heading">' . esc_html__( 'Facts verified', 'factfusion-ai' ) . '</h2>';
@@ -678,13 +686,34 @@ final class FactFusion_Frontend {
 					esc_url( FactFusion_Facts::url( $item ) ),
 					esc_html( $item->title ),
 					esc_html( $item->claim ),
-					$sources ? sprintf( '<p class="ff-meta">%1$s: <a href="%2$s">%3$s</a></p>', esc_html__( 'Source', 'factfusion-ai' ), esc_url( $sources[0]->url ), esc_html( $sources[0]->source_name ) ) : ''
+					self::card_source( $sources )
 				);
 			}
 			/* translators: %s: category name. */
 			$html .= '</ul></section><h2 class="wp-block-heading ff-browse__all">' . esc_html( sprintf( __( 'All %s facts', 'factfusion-ai' ), strtolower( $category->name ) ) ) . '</h2>';
 		}
 		return $html;
+	}
+
+	/**
+	 * The source line of a fact card: the first source, linked, and its tier.
+	 *
+	 * @param object[] $sources Source rows of the fact.
+	 * @return string Empty when the fact has no source.
+	 */
+	private static function card_source( $sources ) {
+		if ( ! $sources ) {
+			return '';
+		}
+		$tier = strtoupper( trim( (string) ( $sources[0]->tier ?? '' ) ) );
+		return sprintf(
+			'<p class="ff-meta">%1$s: <a href="%2$s">%3$s</a>%4$s</p>',
+			esc_html__( 'Source', 'factfusion-ai' ),
+			esc_url( $sources[0]->url ),
+			esc_html( $sources[0]->source_name ),
+			/* translators: %s: tier letter, A to D. */
+			'' !== $tier ? ' <span class="ff-pill ff-tier">' . esc_html( sprintf( __( 'Tier %s', 'factfusion-ai' ), $tier ) ) . '</span>' : ''
+		);
 	}
 
 	/**
@@ -807,14 +836,16 @@ final class FactFusion_Frontend {
 		if ( ! $result['items'] ) {
 			$html .= '<p>' . esc_html__( 'No facts matched. Try a different word, or browse a category.', 'factfusion-ai' ) . '</p>';
 		} else {
-			$html .= '<ul class="ff-fact-list">';
+			$html   .= '<ul class="ff-fact-list">';
+			$sources = ffc_index_sources_for( wp_list_pluck( $result['items'], 'id' ) );
 			foreach ( $result['items'] as $item ) {
 				$html .= sprintf(
-					'<li class="ff-card"><h2 class="ff-fact-list__heading"><a class="ff-fact-list__title" href="%1$s">%2$s</a></h2><p>%3$s</p><p class="ff-meta">%4$s</p></li>',
+					'<li class="ff-card"><h2 class="ff-fact-list__heading"><a class="ff-fact-list__title" href="%1$s">%2$s</a></h2><p>%3$s</p><p class="ff-meta">%4$s</p>%5$s</li>',
 					esc_url( FactFusion_Facts::url( $item ) ),
 					esc_html( $item->title ),
 					esc_html( $item->claim ),
-					esc_html( $names[ (int) $item->category_id ] ?? '' )
+					esc_html( $names[ (int) $item->category_id ] ?? '' ),
+					self::card_source( $sources[ (int) $item->id ] ?? array() )
 				);
 			}
 			$html .= '</ul>';

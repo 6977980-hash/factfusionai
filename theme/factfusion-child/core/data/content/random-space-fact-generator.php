@@ -13,11 +13,11 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:html -->
 
 <!-- wp:paragraph -->
-<p>This space fact generator shows one fact about the planets, the Moon, the Sun or the solar system at a time, chosen at random. Press <strong>New fact</strong> for another. At the time of writing, every space fact here was checked against a page published by NASA, and each one links to that page.</p>
+<p>This space fact generator shows one fact about the planets, the Moon, the Sun or the solar system at a time, chosen at random. Press <strong>New fact</strong> for another. Each fact links to the source it was checked against. For many that is NASA or the European Space Agency; others cite a reference work or a science news site, and the tier next to the source tells you which kind it is.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>Space is a subject where big numbers travel fast and lose their details on the way. A moon count is repeated for years after it has changed. A temperature loses its unit. Here each fact keeps what the source says: the figure, the unit, and the date when the source ties its figure to one. You can open the NASA page and compare the wording yourself.</p>
+<p>Space is a subject where big numbers travel fast and lose their details on the way. A moon count is repeated for years after it has changed. A temperature loses its unit. Here each fact keeps what the source says: the figure, the unit, and the date when the source ties its figure to one. You can open the source and compare the wording yourself.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->
@@ -43,7 +43,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:list -->
 
 <!-- wp:paragraph -->
-<p>To see everything in one place, the <a href="{{category:space}}">Space category page</a> lists every space fact we have published. Our article <a href="{{page:best-facts-about-space}}">Verified Space Facts With NASA Sources</a> groups them by subject and explains how they were checked. For facts on other subjects, use the main <a href="{{page:random-fact-generator}}">random fact generator</a>.</p>
+<p>To see everything in one place, the <a href="{{category:space}}">Space category page</a> lists every space fact we have published. Our article <a href="{{page:best-facts-about-space}}">Verified Space Facts With NASA Sources</a> groups them by subject and explains how they were checked. For facts on other subjects, use the main <a href="{{home_url}}">random fact generator</a>.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -87,7 +87,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p>An editor opens the NASA page, finds the sentence that supports the claim, and writes the claim so that it says no more than that sentence does. The source, its tier and the date are recorded and shown on the fact's page, with a confidence score. Where a figure on the source page is tied to a date, the claim keeps the date. The process is described in full on <a href="{{verify_url}}">How we verify facts</a>.</p>
+<p>An editor opens the source page, finds the sentence that supports the claim, and writes the claim so that it says no more than that sentence does. The source, its tier and the date are recorded and shown on the fact's page, with a confidence score. Where a figure on the source page is tied to a date, the claim keeps the date. The process is described in full on <a href="{{verify_url}}">How we verify facts</a>.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -99,7 +99,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p>This code shows a random verified space fact, with its NASA source, on any web page. It is free to use. Please keep the link.</p>
+<p>This code shows a random verified space fact, with its source, on any web page. It is free to use. Please keep the link.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:html -->
@@ -112,8 +112,8 @@ defined( 'ABSPATH' ) || exit;
 
 <!-- wp:group {"className":"ff-faq","layout":{"type":"default"}} -->
 <div class="wp-block-group ff-faq"><!-- wp:details {"className":"ff-faq__item"} -->
-<details class="wp-block-details ff-faq__item"><summary>Why are the sources all NASA?</summary><!-- wp:paragraph -->
-<p>NASA runs many of the missions that measured these things and publishes the figures itself, which makes it a primary source. We rank it Tier A. Other space agencies and peer-reviewed studies qualify in the same way.</p>
+<details class="wp-block-details ff-faq__item"><summary>Are all the sources NASA?</summary><!-- wp:paragraph -->
+<p>No. NASA runs many of the missions that measured these things and publishes the figures itself, which makes it a primary source, so we rank it Tier A along with other space agencies and peer-reviewed studies. Some space facts here cite reference works such as Wikipedia (Tier B) or other sites (Tier C). The tier is shown under every fact.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 

@@ -165,7 +165,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:list -->
 
 <!-- wp:paragraph -->
-<p>If you would rather start from facts that have already been through these steps, our <a href="{{page:random-fact-generator}}">random fact generator</a> shows one at a time, and <a href="{{verify_url}}">How we verify facts</a> describes our process in full.</p>
+<p>If you would rather start from facts that have already been through these steps, our <a href="{{home_url}}">random fact generator</a> shows one at a time, and <a href="{{verify_url}}">How we verify facts</a> describes our process in full.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->

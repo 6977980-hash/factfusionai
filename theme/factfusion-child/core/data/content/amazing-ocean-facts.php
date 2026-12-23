@@ -201,7 +201,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>The full process, and what each tier means, is on our page <a href="{{verify_url}}">How we verify facts</a>. You can browse every ocean fact in the <a href="{{category:ocean}}">Ocean category</a>, or let the <a href="{{page:random-fact-generator}}">random fact generator</a> choose one for you.</p>
+<p>The full process, and what each tier means, is on our page <a href="{{verify_url}}">How we verify facts</a>. You can browse every ocean fact in the <a href="{{category:ocean}}">Ocean category</a>, or let the <a href="{{home_url}}">random fact generator</a> choose one for you.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->

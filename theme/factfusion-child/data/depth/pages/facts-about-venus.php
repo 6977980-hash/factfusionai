@@ -15,6 +15,10 @@
 <p>Venus turns very slowly. One full spin takes longer than one trip around the Sun, so a Venus day is longer than a Venus year.</p>
 <!-- /wp:paragraph -->
 
+<!-- wp:paragraph -->
+<p>That is one full spin, measured against the stars. From one sunrise to the next, a day on Venus is shorter, about 117 Earth days, because Venus spins backward while it travels around the Sun. NASA's <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html">Venus fact sheet</a> lists it as 2,802 hours.</p>
+<!-- /wp:paragraph -->
+
 <!-- wp:html -->
 [factfusion_fact slug="a-day-on-venus-is-longer-than-its-year"]
 <!-- /wp:html -->
@@ -65,7 +69,7 @@
 
 <!-- wp:details -->
 <details class="wp-block-details"><summary>How long is a day on Venus?</summary><!-- wp:paragraph -->
-<p>One rotation of Venus takes 243 Earth days, according to NASA. One trip around the Sun takes 225 Earth days, so the day is longer than the year.</p>
+<p>One rotation of Venus takes 243 Earth days, according to NASA. One trip around the Sun takes 225 Earth days, so the day is longer than the year. From one sunrise to the next takes about 117 Earth days.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 

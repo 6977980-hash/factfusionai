@@ -4,7 +4,7 @@
  *
  * The site should rank through its guides, so a published fact is kept out of search engines
  * and the sitemap unless an editor sets it to Indexed by hand in FactFusion AI → Index rules.
- * The facts in data/index-keep.php started out as such a choice because Bing shows them.
+ * The 32 facts first left open for their Bing impressions were closed too (inc/audit2-fixes.php).
  * Noindex facts still show on the site (category pages, quiz, daily challenge, related facts).
  *
  * The quality check below (official source, quoted "How we know", no filler text) no longer
@@ -496,7 +496,7 @@ add_action(
 			return;
 		}
 		?>
-		<div class="notice notice-info"><p>Batch 2: <?php echo count( (array) $state['ids'] ); ?> older facts were set to Noindex on <?php echo esc_html( $state['applied'] ); ?> UTC. <?php echo (int) $state['kept']; ?> facts with Bing impressions stayed Indexed.</p>
+		<div class="notice notice-info"><p>Batch 2: <?php echo count( (array) $state['ids'] ); ?> older facts were set to Noindex on <?php echo esc_html( $state['applied'] ); ?> UTC. The facts with Bing impressions that first stayed Indexed were set to Noindex later the same day.</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><?php wp_nonce_field( 'ffc_index_default_undo' ); ?><input type="hidden" name="action" value="ffc_index_default_undo"><p><button class="button">Undo batch 2 (make them Indexed again; new facts stay Noindex)</button></p></form>
 		</div>
 		<?php
