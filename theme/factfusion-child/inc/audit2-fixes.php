@@ -51,6 +51,27 @@ add_action(
 	100
 );
 
+/*
+ * The space generator also picks facts about stars, galaxies and missions, so its text says so.
+ * Runs once.
+ */
+add_action(
+	'init',
+	static function () {
+		if ( ! get_option( 'ffc_audit2_v1' ) || get_option( 'ffc_audit2_space2' ) || ! add_option( 'ffc_audit2_space2', gmdate( 'Y-m-d H:i' ), '', true ) ) {
+			return;
+		}
+		ffc_audit2_page_text( 'random-space-fact-generator', array( 'shows one fact about the planets, the Moon, the Sun or the solar system at a time, chosen at random.' => 'shows one fact at a time, chosen at random, about planets, moons, the Sun, stars, galaxies or space exploration.' ) );
+		$page = get_page_by_path( 'random-space-fact-generator', OBJECT, 'page' );
+		if ( $page ) {
+			update_post_meta( $page->ID, FactFusion_Content::DESCRIPTION_META, 'Get a random space fact in one click, from planets and moons to stars and galaxies. Each one links to its source and shows the date it was last verified.' );
+			ffc_purge( array( get_permalink( $page ), home_url( '/' ) ) ); // The homepage card shows the description.
+			ffc_indexnow( array( get_permalink( $page ) ) );
+		}
+	},
+	100
+);
+
 /** Old => new text of the space generator page. */
 function ffc_audit2_space_text() {
 	return array(
