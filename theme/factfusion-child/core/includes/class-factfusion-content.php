@@ -36,13 +36,6 @@ final class FactFusion_Content {
 	 */
 	public static function definitions() {
 		return array(
-			'random-fact-generator'                => array(
-				'type'        => 'tool',
-				'title'       => 'Random Fact Generator',
-				'meta_title'  => 'Random Fact Generator With Sources',
-				'description' => 'Press one button for a random fact. Every fact is checked by a person against a named source, and shows that source, the date verified and a confidence score.',
-				'category'    => '',
-			),
 			'random-animal-fact-generator'         => array(
 				'type'        => 'tool',
 				'title'       => 'Random Animal Fact Generator',
@@ -53,8 +46,8 @@ final class FactFusion_Content {
 			'random-space-fact-generator'          => array(
 				'type'        => 'tool',
 				'title'       => 'Random Space Fact Generator',
-				'meta_title'  => 'Random Space Fact Generator With NASA Sources',
-				'description' => 'Get a random space fact in one click. Each fact is checked against a NASA page and links to it, with the date it was last verified.',
+				'meta_title'  => 'Random Space Fact Generator With Sources',
+				'description' => 'Get a random space fact in one click. Each fact links to the source it was checked against, such as a NASA page, with the date it was last verified.',
 				'category'    => 'space',
 			),
 			'what-are-random-facts'                => array(

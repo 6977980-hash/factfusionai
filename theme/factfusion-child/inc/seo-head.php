@@ -304,24 +304,24 @@ function ffc_indexable_facts() {
 	return $wpdb->get_results( $wpdb->prepare( "SELECT id, slug, category_id, author_id, {$modified} AS modified FROM %i WHERE status = %s AND verification_status = %s AND is_indexable = %d ORDER BY fact_number ASC", FactFusion_DB::table( 'facts' ), 'published', 'verified', 1 ) );
 }
 
-/** Category id => when its published facts last changed. Counts Noindex facts: category pages list them too. */
-function ffc_category_dates() {
+/**
+ * Category or author id => when its published facts last changed. Counts Noindex facts: the
+ * category and editor pages list them too.
+ *
+ * @param string $column category_id or author_id.
+ */
+function ffc_listing_dates( $column ) {
 	global $wpdb;
 	$modified = FFC_SEO2_DB_VERSION === get_option( 'ffc_seo2_db' ) ? 'COALESCE(date_modified, date_updated)' : 'date_updated';
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT category_id, MAX({$modified}) AS modified FROM %i WHERE status = %s AND verification_status = %s GROUP BY category_id", FactFusion_DB::table( 'facts' ), 'published', 'verified' ) );
-	return array_map( 'strval', array_column( $rows, 'modified', 'category_id' ) );
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT %i AS id, MAX({$modified}) AS modified FROM %i WHERE status = %s AND verification_status = %s GROUP BY %i", $column, FactFusion_DB::table( 'facts' ), 'published', 'verified', $column ) );
+	return array_map( 'strval', array_column( $rows, 'modified', 'id' ) );
 }
 
 function ffc_sitemap_urls() {
-	$facts     = ffc_indexable_facts();
-	$latest    = '';
-	$by_cat    = ffc_category_dates();
-	$by_author = array();
-	foreach ( $facts as $fact ) {
-		$latest = max( $latest, (string) $fact->modified );
-		$by_author[ (int) $fact->author_id ] = max( $by_author[ (int) $fact->author_id ] ?? '', (string) $fact->modified );
-	}
+	$by_cat    = ffc_listing_dates( 'category_id' );
+	$by_author = ffc_listing_dates( 'author_id' );
+	$latest    = $by_cat ? max( $by_cat ) : '';
 	$stamp = '' !== $latest ? ffc_iso( $latest ) : gmdate( 'Y-m-d\TH:i:s+00:00' );
 	$urls  = array(
 		array( FactFusion_Router::browse_url(), $stamp ),
@@ -338,7 +338,7 @@ function ffc_sitemap_urls() {
 			$urls[] = array( FactFusion_Profiles::url( $profile ), ffc_iso( $by_author[ (int) $profile->ID ] ) );
 		}
 	}
-	foreach ( $facts as $fact ) {
+	foreach ( ffc_indexable_facts() as $fact ) {
 		$urls[] = array( FactFusion_Facts::url( $fact ), ffc_iso( $fact->modified ) );
 	}
 	return $urls;
@@ -357,15 +357,14 @@ function ffc_send_sitemap() {
 	exit;
 }
 
-/** The facts sitemap in Rank Math's index, with the date it really last changed. */
+/** The facts sitemap in Rank Math's index, dated by its newest entry. */
 function ffc_rank_math_index( $xml ) {
-	$latest = '';
-	foreach ( ffc_indexable_facts() as $fact ) {
-		$latest = max( $latest, (string) $fact->modified );
-	}
-	$stamp = '' !== $latest ? ffc_iso( $latest ) : gmdate( 'Y-m-d\TH:i:s+00:00' );
+	$stamp = max( array_column( ffc_sitemap_urls(), 1 ) ); // Every date has the same ISO format.
 	return $xml . sprintf( "\t<sitemap>\n\t\t<loc>%s</loc>\n\t\t<lastmod>%s</lastmod>\n\t</sitemap>\n", esc_url( FactFusion_SEO::sitemap_url() ), esc_html( $stamp ) );
 }
+
+// Rank Math keeps its sitemaps until a page is saved, so the date above would go stale.
+add_filter( 'rank_math/sitemap/enable_caching', '__return_false' );
 
 /*
  * robots.txt: one group for every crawler, the AI search crawlers named, sitemaps listed once.
@@ -450,7 +449,7 @@ function ffc_llms_txt() {
 	$lines[] = '';
 	$lines[] = '## Data';
 	$lines[] = '';
-	$lines[] = '- [Facts sitemap](' . FactFusion_SEO::sitemap_url() . '): every indexable fact page with its last-modified date';
+	$lines[] = '- [Facts sitemap](' . FactFusion_SEO::sitemap_url() . '): the category pages and the Fact of the Day, with their last-modified dates';
 	$lines[] = '- [Facts API](' . rest_url( 'factfusion/v1/facts' ) . '): published facts as JSON, free to use with a link back';
 	$lines[] = '- [RSS feed](' . home_url( '/feed/' ) . '): the newest facts';
 	if ( function_exists( 'ffc_auth_url' ) ) {

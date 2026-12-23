@@ -43,7 +43,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:list -->
 
 <!-- wp:paragraph -->
-<p>If you would rather read than press a button, the <a href="{{category:animal}}">Animal category page</a> lists every animal fact we have published, newest first. For facts on every subject, use the main <a href="{{page:random-fact-generator}}">random fact generator</a>.</p>
+<p>If you would rather read than press a button, the <a href="{{category:animal}}">Animal category page</a> lists every animal fact we have published, newest first. For facts on every subject, use the main <a href="{{home_url}}">random fact generator</a>.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->

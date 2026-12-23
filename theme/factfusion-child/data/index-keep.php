@@ -1,5 +1,8 @@
 <?php
 /**
+ * History only, used by the first run of the switch: these facts were set to Noindex as well
+ * later on 23 Dec 2026 (inc/audit2-fixes.php).
+ *
  * Facts that stay indexed after the switch to "facts are Noindex by default" (Ali's choice,
  * 23 Dec 2026): 5 or more Bing impressions between 7 Oct and 20 Dec 2026. Each one can be set
  * to Noindex once a guide page takes over its searches.

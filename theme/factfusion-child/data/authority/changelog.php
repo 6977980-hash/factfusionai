@@ -10,6 +10,11 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	array(
+		'date'  => '2026-12-23',
+		'title' => 'Sources on every fact card, and a corrected claim about space sources',
+		'text'  => 'Fact cards on category and search pages now show the source and its tier. Our space fact generator page said that every space fact was checked against NASA; newer space facts also cite reference works and science sites, so the page now says that. The Venus guide now explains that a day from one sunrise to the next lasts about 117 Earth days. The separate random fact generator page was merged into the homepage.',
+	),
+	array(
 		'date'  => '2026-10-13',
 		'title' => 'Open data, a facts API, a quiz and this change log',
 		'text'  => 'Every published, verified fact is now free to download as a dataset under the CC BY 4.0 license, in CSV and JSON. We documented our read-only facts API, added a quiz built from published facts, and started this public change log.',
