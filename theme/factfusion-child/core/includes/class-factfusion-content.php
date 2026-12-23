@@ -47,7 +47,7 @@ final class FactFusion_Content {
 				'type'        => 'tool',
 				'title'       => 'Random Space Fact Generator',
 				'meta_title'  => 'Random Space Fact Generator With Sources',
-				'description' => 'Get a random space fact in one click. Each fact links to the source it was checked against, such as a NASA page, with the date it was last verified.',
+				'description' => 'Get a random space fact in one click, from planets and moons to stars and galaxies. Each one links to its source and shows the date it was last verified.',
 				'category'    => 'space',
 			),
 			'what-are-random-facts'                => array(

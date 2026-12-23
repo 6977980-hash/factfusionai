@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:html -->
 
 <!-- wp:paragraph -->
-<p>This space fact generator shows one fact about the planets, the Moon, the Sun or the solar system at a time, chosen at random. Press <strong>New fact</strong> for another. Each fact links to the source it was checked against. For many that is NASA or the European Space Agency; others cite a reference work or a science news site, and the tier next to the source tells you which kind it is.</p>
+<p>This space fact generator shows one fact at a time, chosen at random, about planets, moons, the Sun, stars, galaxies or space exploration. Press <strong>New fact</strong> for another. Each fact links to the source it was checked against. For many that is NASA or the European Space Agency; others cite a reference work or a science news site, and the tier next to the source tells you which kind it is.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
