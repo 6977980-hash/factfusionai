@@ -31,6 +31,26 @@ add_action(
 	99
 );
 
+/*
+ * The first version of the introduction was replaced the same evening. Runs once, and only
+ * while the profile still has that first version (or nothing).
+ */
+add_action(
+	'init',
+	static function () {
+		if ( ! get_option( 'ffc_audit2_v1' ) || get_option( 'ffc_audit2_bio2' ) || ! add_option( 'ffc_audit2_bio2', gmdate( 'Y-m-d H:i' ), '', true ) ) {
+			return;
+		}
+		$editor = FactFusion_Profiles::get_by_slug( FFC_EDITOR_SLUG );
+		$bio    = $editor ? trim( (string) get_user_meta( $editor->ID, 'description', true ) ) : '';
+		if ( $editor && ( '' === $bio || str_starts_with( $bio, 'I am the founder and editor of FactFusion AI, a free random fact generator' ) ) ) {
+			update_user_meta( $editor->ID, 'description', ffc_audit2_bio() );
+			ffc_purge( array( FactFusion_Profiles::url( $editor ) ) );
+		}
+	},
+	100
+);
+
 /** Old => new text of the space generator page. */
 function ffc_audit2_space_text() {
 	return array(
@@ -51,9 +71,9 @@ function ffc_audit2_venus_text() {
 	);
 }
 
-/** The editor's introduction, from what the About and How we verify pages already say. */
+/** The editor's introduction: Ali's own reason for the site, and what the About and How we verify pages say. */
 function ffc_audit2_bio() {
-	return "I am the founder and editor of FactFusion AI, a free random fact generator where every fact links to its source. I am based in Pakistan, and I own and run the site myself.\n\nBefore a fact is published, I open its source and check that it says the same thing. AI helps to draft headlines, short answers and explanations, but it never decides whether a fact is true and never adds a source.\n\nIf you find a mistake, please tell me. I check the fact against its source again and correct it.";
+	return "I am the founder and editor of FactFusion AI. I am based in Pakistan, and I own and run the site myself.\n\nFacts are fun. The world is full of strange things, and reading about them is good entertainment. But some of the facts that get passed around are wrong. I built this site to collect facts and publish each one with its source, so that you can check it yourself and tell a myth from the real thing.\n\nBefore a fact is published, I open its source and check that it says the same thing. AI helps to draft headlines, short answers and explanations, but it never decides whether a fact is true and never adds a source.\n\nIf you find a mistake, please tell me. I check the fact against its source again and correct it.";
 }
 
 /** Replaces text in one page. Returns the old strings that were not found. */
