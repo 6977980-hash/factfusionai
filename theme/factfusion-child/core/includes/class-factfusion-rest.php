@@ -88,6 +88,11 @@ final class FactFusion_REST {
 						'default' => array(),
 						'items'   => array( 'type' => 'integer' ),
 					),
+					// full=1 adds each fact's explanation (already public on the fact page and in the open-data files).
+					'full'     => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 				),
 			)
 		);
@@ -336,10 +341,11 @@ final class FactFusion_REST {
 			$pages  = (int) ceil( $total / min( 50, max( 1, (int) $request['per_page'] ) ) );
 		}
 
+		$compact  = ! $request['full'];
 		$response = rest_ensure_response(
 			array_map(
-				static function ( $fact ) {
-					return FactFusion_Facts::public_data( $fact, true );
+				static function ( $fact ) use ( $compact ) {
+					return FactFusion_Facts::public_data( $fact, $compact );
 				},
 				$items
 			)
